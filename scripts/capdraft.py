@@ -22,7 +22,7 @@ FFPROBE = _S.FFPROBE
 
 
 FPS = 30
-# Style bank: your own harvested styles (~/.capcut-shorts/style_bank.json) win over the starter bank in this repo.
+# Style bank: your own harvested styles (~/.capcut-agent/style_bank.json) win over the starter bank in this repo.
 STARTER_BANK = Path(__file__).resolve().parent.parent / "styles" / "style_bank.json"
 USER_BANK = _S.HOME / "style_bank.json"
 BANK = USER_BANK if USER_BANK.exists() else STARTER_BANK

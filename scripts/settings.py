@@ -1,6 +1,6 @@
 """Per-user settings for every script in this skill.
 
-Values come from (first match wins): an environment variable, ~/.capcut-shorts/config.json, a default.
+Values come from (first match wins): an environment variable, ~/.capcut-agent/config.json, a default.
 Run `python scripts/settings.py --init` once to write a config.json you can edit, and `python scripts/settings.py`
 to print what the scripts will use.
 
@@ -11,13 +11,15 @@ to print what the scripts will use.
     jobs_dir             CAPCUT_JOBS_DIR         where downloaded reference + raw clips go, one folder per job
     checkpoints_dir      CAPCUT_CHECKPOINTS_DIR  backups of the draft taken before every save
     ffmpeg_dir           FFMPEG_DIR              folder with ffmpeg/ffprobe (default: whatever is on PATH)
-    python               CAPCUT_SHORTS_PYTHON    Python with yt-dlp, faster-whisper, shazamio (default: this Python)
-    node                 CAPCUT_SHORTS_NODE      Node.js, used by yt-dlp for YouTube's JS challenge (default: PATH)
+    python               CAPCUT_AGENT_PYTHON     Python with yt-dlp, faster-whisper, shazamio (default: this Python)
+    node                 CAPCUT_AGENT_NODE       Node.js, used by yt-dlp for YouTube's JS challenge (default: PATH)
 """
 import json, os, shutil, sys
 from pathlib import Path
 
-HOME = Path(os.environ.get("CAPCUT_SHORTS_HOME") or Path.home() / ".capcut-shorts")
+_LEGACY = Path.home() / ".capcut-shorts"   # folder name before the rename to capcut-agent
+HOME = Path(os.environ.get("CAPCUT_AGENT_HOME") or os.environ.get("CAPCUT_SHORTS_HOME")
+            or (_LEGACY if _LEGACY.exists() and not (Path.home() / ".capcut-agent").exists() else Path.home() / ".capcut-agent"))
 CONFIG = HOME / "config.json"
 _cfg = json.loads(CONFIG.read_text(encoding="utf-8")) if CONFIG.exists() else {}
 
@@ -32,10 +34,10 @@ _LOCAL = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local"
 DRAFT = _get("draft_name", "CAPCUT_DRAFT", "")
 DRAFTS = Path(_get("capcut_drafts_dir", "CAPCUT_DRAFTS_DIR", Path(_LOCAL) / "CapCut" / "User Data" / "Projects" / "com.lveditor.draft"))
 LIBRARY = Path(_get("media_library", "CAPCUT_MEDIA_LIBRARY", HOME / "library"))
-JOBS = Path(_get("jobs_dir", "CAPCUT_JOBS_DIR", Path.home() / "Videos" / "capcut-shorts-jobs"))
+JOBS = Path(_get("jobs_dir", "CAPCUT_JOBS_DIR", Path.home() / "Videos" / "capcut-agent-jobs"))
 CHECKPOINTS = Path(_get("checkpoints_dir", "CAPCUT_CHECKPOINTS_DIR", HOME / "checkpoints"))
 FFDIR = _get("ffmpeg_dir", "FFMPEG_DIR", "")
-PY = _get("python", "CAPCUT_SHORTS_PYTHON", sys.executable)
+PY = _get("python", "CAPCUT_AGENT_PYTHON", os.environ.get("CAPCUT_SHORTS_PYTHON") or sys.executable)
 
 
 def _tool(name):
@@ -47,7 +49,7 @@ def _tool(name):
 
 FF = _tool("ffmpeg")
 FFPROBE = _tool("ffprobe")
-NODE = _get("node", "CAPCUT_SHORTS_NODE", shutil.which("node") or "node")
+NODE = _get("node", "CAPCUT_AGENT_NODE", os.environ.get("CAPCUT_SHORTS_NODE") or shutil.which("node") or "node")
 
 
 def draft_name(name=None):
