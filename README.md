@@ -21,7 +21,26 @@ music library in the same house style. It shows you the plan before it touches y
 "Make a Short from this stream: <VOD URL> from 2:14:00 to 2:17:30, no reference"
 ```
 
-> Windows + CapCut desktop 9.x. Works with Claude Code and other agents that load `SKILL.md` skills.
+> Windows + CapCut desktop 9.x. Works in **Claude Code, Codex, OpenCode and Antigravity** (same folder, see Install).
+
+## Results
+
+Five real edits made with this skill, published on [Dr Dih](https://www.youtube.com/@Drdihreal). Each was built from the
+reference Short (by Yellow Donutt) and the matching moment of DrDonut's stream, then opened in CapCut for review. The
+numbers are from the build reports.
+
+| Our edit | Matched to | Source moment | What the skill did |
+|:---:|:---:|---|---|
+| [![That's Why He's The Owner 💀](https://i.ytimg.com/vi/dDcoi9HwP2g/oardefault.jpg)](https://www.youtube.com/shorts/dDcoi9HwP2g)<br>**[That's Why He's The Owner 💀](https://www.youtube.com/shorts/dDcoi9HwP2g)** | [reference](https://www.youtube.com/shorts/HJGX7VL7N_s) | stream 3:36:09–3:38:07 (118 s) | 34.0 s, 13 cuts. A teleport the audio couldn't place was found by picture matching; 5 labels, 3 flashes, music bed matched from the library. **Kept as built.** |
+| [![We Officially Lost Him 💀](https://i.ytimg.com/vi/SssFSzKm9-o/oardefault.jpg)](https://www.youtube.com/shorts/SssFSzKm9-o)<br>**[We Officially Lost Him 💀](https://www.youtube.com/shorts/SssFSzKm9-o)** | [reference](https://www.youtube.com/shorts/aCuYQ7I9cvE) | two moments: 2:28:02–2:29:29 + 2:36:30–2:37:28 | 37.6 s from two raw slices, handover found to the frame; black-and-white switch on frame 27.97 like the reference. **Kept as built.** |
+| [![Dr Donut Learns Japanese 💀](https://i.ytimg.com/vi/Q3evv5iWU3Q/oardefault.jpg)](https://www.youtube.com/shorts/Q3evv5iWU3Q)<br>**[Dr Donut Learns Japanese 💀](https://www.youtube.com/shorts/Q3evv5iWU3Q)** | [reference](https://www.youtube.com/shorts/mSJaTOOawwk) | stream 4:02:55–4:04:15 (80 s) | 21.4 s, 10 cuts. Zoom onto the quiz box, red *FAIL* / green *CORRECT* labels with flashes, a quiet piano bed identified after loudness-normalising. Your fix: buzzers → vine-booms. |
+| [![Must've Been The Wind 💀](https://i.ytimg.com/vi/BIBzBWgU2Eg/oardefault.jpg)](https://www.youtube.com/shorts/BIBzBWgU2Eg)<br>**[Must've Been The Wind 💀](https://www.youtube.com/shorts/BIBzBWgU2Eg)** | [reference](https://www.youtube.com/shorts/Nb3R_1hMbJ0) | stream 51:30–53:50 (140 s) | 20.2 s, 9 cuts. The music sat ~20 dB under the voice; isolating the added audio layer found it. |
+| [![DrGreedy Strikes Again 💀](https://i.ytimg.com/vi/fw-PNE2qZko/oardefault.jpg)](https://www.youtube.com/shorts/fw-PNE2qZko)<br>**[DrGreedy Strikes Again 💀](https://www.youtube.com/shorts/fw-PNE2qZko)** | [reference](https://www.youtube.com/shorts/Hi49gmBwCIM) | stream 3:03:58–3:07:38 (220 s) | 70.2 s, 47 cuts from a 228 s raw. The reference's static punch-ins and two unlabelled fast-forwards were found frame by frame; 4 music beds. |
+
+The worked example in [`examples/build_flagged.py`](examples/build_flagged.py) is
+[Bro's Friend Got Flagged 💀](https://www.youtube.com/shorts/wuGjTDsH2B0). More on
+[the channel](https://www.youtube.com/@Drdihreal/shorts). Footage belongs to its streamer, so the repo links to it
+instead of hosting it.
 
 ---
 
@@ -42,12 +61,23 @@ music library in the same house style. It shows you the plan before it touches y
 - Windows with **CapCut desktop 9.x**
 - ffmpeg + ffprobe, Node.js, Python 3.10+
 - Python packages: `pip install -r requirements.txt` (numpy, faster-whisper, shazamio, yt-dlp, yt-dlp-ejs)
-- An AI agent that loads skills (e.g. Claude Code)
+- An AI coding agent: Claude Code, Codex, OpenCode or Antigravity
 
 ## Install
 
+One folder works in every agent: they all read the same Agent Skills format (`SKILL.md` with `name` and
+`description`), and every script finds its own folder and reads your settings from `~/.capcut-shorts/`, so nothing
+depends on where the skill lives. Clone it into your agent's skills folder (keep the name `capcut-shorts`):
+
+| Agent | Project folder | Global folder |
+|---|---|---|
+| Claude Code | `.claude/skills/capcut-shorts/` | `~/.claude/skills/capcut-shorts/` |
+| Codex | `.agents/skills/capcut-shorts/` | `~/.agents/skills/capcut-shorts/` |
+| OpenCode | `.opencode/skills/capcut-shorts/` (also reads `.claude/skills/`, `.agents/skills/`) | `~/.config/opencode/skills/capcut-shorts/` |
+| Antigravity | `.agents/skills/capcut-shorts/` | `~/.gemini/config/skills/capcut-shorts/` |
+
 ```bash
-git clone https://github.com/Emp021/capcut-shorts.git ~/.claude/skills/capcut-shorts
+git clone https://github.com/Emp021/capcut-shorts.git ~/.claude/skills/capcut-shorts   # or your agent's folder above
 cd ~/.claude/skills/capcut-shorts
 pip install -r requirements.txt
 python scripts/settings.py --init      # writes ~/.capcut-shorts/config.json
@@ -67,7 +97,9 @@ Edit `~/.capcut-shorts/config.json`:
 - `media_library`: your music, SFX and overlays
 - optional: `ffmpeg_dir`, `python`, `node`, `capcut_drafts_dir`, `checkpoints_dir` (environment variables work too, see `scripts/settings.py`)
 
-Run `python scripts/settings.py` to see what the scripts will use. Then ask your agent for an edit.
+Run `python scripts/settings.py` to see what the scripts will use. Then ask your agent for an edit (Codex:
+`$capcut-shorts`; restart the agent if a new skill doesn't appear). The optional capcut MCP server works in any agent
+that supports MCP. Tested end to end in Claude Code; the other agents load the same folder but haven't made a full edit yet.
 
 **First save on your CapCut version:** let the agent make a tiny change, open CapCut, check it, close it. Keep CapCut
 closed whenever the agent saves.
