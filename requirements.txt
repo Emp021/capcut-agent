@@ -1,0 +1,5 @@
+numpy
+faster-whisper
+shazamio
+yt-dlp
+yt-dlp-ejs
