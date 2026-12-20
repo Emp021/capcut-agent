@@ -25,22 +25,21 @@ music library in the same house style. It shows you the plan before it touches y
 
 ## Results
 
-Five real edits made with this skill, published on [Dr Dih](https://www.youtube.com/@Drdihreal). Each was built from the
-reference Short (by Yellow Donutt) and the matching moment of DrDonut's stream, then opened in CapCut for review. The
-numbers are from the build reports.
+Five real edits made with this skill, published on [Dr Dih](https://www.youtube.com/@Drdihreal). Each was built from a
+reference Short and the matching moment of a stream, then opened in CapCut for review. The numbers are from the build
+reports.
 
-| Our edit | Matched to | Source moment | What the skill did |
-|:---:|:---:|---|---|
-| [![That's Why He's The Owner 💀](https://i.ytimg.com/vi/dDcoi9HwP2g/oardefault.jpg)](https://www.youtube.com/shorts/dDcoi9HwP2g)<br>**[That's Why He's The Owner 💀](https://www.youtube.com/shorts/dDcoi9HwP2g)** | [reference](https://www.youtube.com/shorts/HJGX7VL7N_s) | stream 3:36:09–3:38:07 (118 s) | 34.0 s, 13 cuts. A teleport the audio couldn't place was found by picture matching; 5 labels, 3 flashes, music bed matched from the library. **Kept as built.** |
-| [![We Officially Lost Him 💀](https://i.ytimg.com/vi/SssFSzKm9-o/oardefault.jpg)](https://www.youtube.com/shorts/SssFSzKm9-o)<br>**[We Officially Lost Him 💀](https://www.youtube.com/shorts/SssFSzKm9-o)** | [reference](https://www.youtube.com/shorts/aCuYQ7I9cvE) | two moments: 2:28:02–2:29:29 + 2:36:30–2:37:28 | 37.6 s from two raw slices, handover found to the frame; black-and-white switch on frame 27.97 like the reference. **Kept as built.** |
-| [![Dr Donut Learns Japanese 💀](https://i.ytimg.com/vi/Q3evv5iWU3Q/oardefault.jpg)](https://www.youtube.com/shorts/Q3evv5iWU3Q)<br>**[Dr Donut Learns Japanese 💀](https://www.youtube.com/shorts/Q3evv5iWU3Q)** | [reference](https://www.youtube.com/shorts/mSJaTOOawwk) | stream 4:02:55–4:04:15 (80 s) | 21.4 s, 10 cuts. Zoom onto the quiz box, red *FAIL* / green *CORRECT* labels with flashes, a quiet piano bed identified after loudness-normalising. Your fix: buzzers → vine-booms. |
-| [![Must've Been The Wind 💀](https://i.ytimg.com/vi/BIBzBWgU2Eg/oardefault.jpg)](https://www.youtube.com/shorts/BIBzBWgU2Eg)<br>**[Must've Been The Wind 💀](https://www.youtube.com/shorts/BIBzBWgU2Eg)** | [reference](https://www.youtube.com/shorts/Nb3R_1hMbJ0) | stream 51:30–53:50 (140 s) | 20.2 s, 9 cuts. The music sat ~20 dB under the voice; isolating the added audio layer found it. |
-| [![DrGreedy Strikes Again 💀](https://i.ytimg.com/vi/fw-PNE2qZko/oardefault.jpg)](https://www.youtube.com/shorts/fw-PNE2qZko)<br>**[DrGreedy Strikes Again 💀](https://www.youtube.com/shorts/fw-PNE2qZko)** | [reference](https://www.youtube.com/shorts/Hi49gmBwCIM) | stream 3:03:58–3:07:38 (220 s) | 70.2 s, 47 cuts from a 228 s raw. The reference's static punch-ins and two unlabelled fast-forwards were found frame by frame; 4 music beds. |
+| Our edit | What the skill did |
+|:---:|---|
+| [![That's Why He's The Owner 💀](https://i.ytimg.com/vi/dDcoi9HwP2g/oardefault.jpg)](https://www.youtube.com/shorts/dDcoi9HwP2g)<br>**[That's Why He's The Owner 💀](https://www.youtube.com/shorts/dDcoi9HwP2g)** | 34.0 s, 13 cuts. A teleport the audio couldn't place was found by picture matching; 5 labels, 3 flashes, music bed matched from the library. **Kept as built.** |
+| [![We Officially Lost Him 💀](https://i.ytimg.com/vi/SssFSzKm9-o/oardefault.jpg)](https://www.youtube.com/shorts/SssFSzKm9-o)<br>**[We Officially Lost Him 💀](https://www.youtube.com/shorts/SssFSzKm9-o)** | 37.6 s from two raw slices, handover found to the frame; black-and-white switch on frame 27.97 like the reference. **Kept as built.** |
+| [![Dr Donut Learns Japanese 💀](https://i.ytimg.com/vi/Q3evv5iWU3Q/oardefault.jpg)](https://www.youtube.com/shorts/Q3evv5iWU3Q)<br>**[Dr Donut Learns Japanese 💀](https://www.youtube.com/shorts/Q3evv5iWU3Q)** | 21.4 s, 10 cuts. Zoom onto the quiz box, red *FAIL* / green *CORRECT* labels with flashes, a quiet piano bed identified after loudness-normalising. Your fix: buzzers → vine-booms. |
+| [![Must've Been The Wind 💀](https://i.ytimg.com/vi/BIBzBWgU2Eg/oardefault.jpg)](https://www.youtube.com/shorts/BIBzBWgU2Eg)<br>**[Must've Been The Wind 💀](https://www.youtube.com/shorts/BIBzBWgU2Eg)** | 20.2 s, 9 cuts. The music sat ~20 dB under the voice; isolating the added audio layer found it. |
+| [![DrGreedy Strikes Again 💀](https://i.ytimg.com/vi/fw-PNE2qZko/oardefault.jpg)](https://www.youtube.com/shorts/fw-PNE2qZko)<br>**[DrGreedy Strikes Again 💀](https://www.youtube.com/shorts/fw-PNE2qZko)** | 70.2 s, 47 cuts from a 228 s raw. The reference's static punch-ins and two unlabelled fast-forwards were found frame by frame; 4 music beds. |
 
 The worked example in [`examples/build_flagged.py`](examples/build_flagged.py) is
 [Bro's Friend Got Flagged 💀](https://www.youtube.com/shorts/wuGjTDsH2B0). More on
-[the channel](https://www.youtube.com/@Drdihreal/shorts). Footage belongs to its streamer, so the repo links to it
-instead of hosting it.
+[the channel](https://www.youtube.com/@Drdihreal/shorts).
 
 ---
 
