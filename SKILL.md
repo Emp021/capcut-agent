@@ -1,6 +1,6 @@
 ---
 name: capcut-shorts
-description: Edit long stream or gameplay clips into YouTube Shorts / TikToks inside the user's own CapCut project (CapCut desktop 9.x, Windows) by matching a finished reference Short - frame-exact cuts, word-timed captions, headline, annotation labels, colour flashes, music beds and SFX - written straight into the CapCut draft with zero mouse/keyboard control. Use for any CapCut Shorts edit from a reference, a caption or audio fix on such an edit, or when learning from the user's corrections to an edit.
+description: Edit long stream or gameplay clips into YouTube Shorts / TikToks inside the user's own CapCut project (CapCut desktop 9.x, Windows) by matching a finished reference Short (or, with no reference, by choosing its own cuts, labels, flashes, SFX and music in a house style) - frame-exact cuts, word-timed captions, headline, annotation labels, colour flashes, music beds and SFX - written straight into the CapCut draft with zero mouse/keyboard control. Use for any CapCut Shorts edit from a reference or from a raw clip alone, a caption or audio fix on such an edit, or when learning from the user's corrections to an edit.
 ---
 
 # CapCut Shorts
@@ -159,6 +159,33 @@ timeline, reference in the media bin.)
 10. **Learn.** When the user corrects the edit: dump their timeline, diff against the checkpoint you saved, run
     `capdraft.harvest()`, and write the concrete values (times, volumes, positions, what they deleted and why) into the
     **Review log** below, newest first. Turn repeated corrections into rules in this file.
+
+## No-reference mode (raw clip only, experimental)
+
+When the user gives only the raw (a VOD link + timestamps, or a file) and no reference Short, you make every creative
+choice yourself, in the **Default style profile** below (or the user's harvested styles). Same hard rules, same builder.
+
+1. **Read the raw.** `media_tools transcribe` (word timings; use `vad_filter=False` if voice chat is quiet), `silences`,
+   `loud`, `cuts`, and `sheet` at 2 fps: read every sheet. Note who speaks, what happens on screen, and every reaction.
+2. **Find the story.** Pick ONE moment that works without context: a hook in the first 1-2 s (a question, a claim, a
+   surprise), the setup, the escalation, the punchline or reaction. Target 20-45 s. Prefer moments with a clear payoff
+   (a catch, a fail, a scam revealed, a roast); skip ones that need the stream's earlier context.
+3. **Cut it.** Remove dead air (`silences`), false starts and off-topic chatter; keep whole exchanges, reactions and the
+   full punchline (hard rule 5). 1.0x only. Tighter cuts in the first 3 s. End on the reaction, no outro.
+   The timeline is now your own `CUTS` = (timeline_start, timeline_end, raw_offset).
+4. **Write the text.** Headline = the Short's title in Title Case, 3-6 words, one keyword in the accent colour, " 💀".
+   Captions from the transcript (fix names/numbers from the sheets; censor slurs). Labels only where a viewer would miss
+   something: typed commands, someone leaving/joining, teleports, a time skip (`*5 Minutes Later*`), the thing being
+   reacted to.
+5. **Place flashes + SFX** by the rules in workflow steps 6-7: flash + sting on the big reaction beats and the stressed
+   word of the key line, vine-boom on the punchline, typing on every annotation, sound labels on their own SFX. About one
+   flash every 5-10 s, never more than the moment earns.
+6. **Score it** from the user's library: one bed for the setup, a switch at the turn, matching the mood (sneaky/curious
+   for setups, suspense for "caught" beats, upbeat for wins), at the profile's levels, music from 0.0 to the end.
+   Never duplicate music already playing in the raw (`identify` the raw).
+7. **Show the plan first** (one screen: title, the cut list with each slice's transcript line, labels, flashes, music)
+   and wait for the user's OK. Then build with a `build_<name>.py` copied from `examples/build_flagged.py`, save,
+   and say clearly in the report that every cut and sound was your choice, not matched to a reference.
 
 ## Default style profile (from one reviewed channel; the user's own reviews replace it)
 

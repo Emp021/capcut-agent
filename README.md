@@ -13,6 +13,14 @@ No mouse or keyboard automation: it writes CapCut's draft files directly, with a
 "Edit this into a Short like the reference: <reference Short URL>, stream <VOD URL> from 1:02:10 to 1:04:30"
 ```
 
+**No reference? (experimental)** Give it just the raw clip. It reads the transcript and the frames, picks the moment,
+makes its own cuts, writes the headline and captions, places labels, flashes and sound effects, and scores it from your
+music library in the same house style. It shows you the plan before it touches your project.
+
+```
+"Make a Short from this stream: <VOD URL> from 2:14:00 to 2:17:30, no reference"
+```
+
 > Windows + CapCut desktop 9.x. Works with Claude Code and other agents that load `SKILL.md` skills.
 
 ---
