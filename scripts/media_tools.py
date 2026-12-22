@@ -4,7 +4,7 @@ For looking at any finished video (an export, a new reference). Jobs use looks.p
 Commands:
   sheet <video> <outdir> [--fps 2]          contact sheets (6x5 tiles, timestamped) for visual review
   cuts <video> [--th 0.25]                  hard scene cuts (seconds)
-  transcribe <video> <out.json> [--model small.en] [--vad]   word times of uncut footage
+  transcribe <video> <out.json> [--model small] [--vad]   word times of uncut footage
   silences <video> [--db -35] [--min 0.35]  silent spans in the audio (dead-air candidates)
   loud <video> [--win 0.1]                  short-term loudness peaks (SFX hit candidates)
 """
@@ -61,8 +61,8 @@ def cmd_transcribe(a):
     """word times of a file nobody has cut yet (raw footage without a reference); jobs with a reference use words.py"""
     import ddcore as d
     from faster_whisper import WhisperModel
-    M = WhisperModel(a.model, device="cpu", compute_type="int8", cpu_threads=3); out = []
-    for g in M.transcribe(d.audio(a.video, 16000), temperature=0.0, no_repeat_ngram_size=4, word_timestamps=True, vad_filter=a.vad, initial_prompt=d.CFG.get("vocabulary") or None, condition_on_previous_text=False)[0]:
+    a.lang = d.CFG.get("language") or "en"; M = WhisperModel(a.model or ("small.en" if a.lang == "en" else "small"), device="cpu", compute_type="int8", cpu_threads=3); out = []
+    for g in M.transcribe(d.audio(a.video, 16000), temperature=0.0, no_repeat_ngram_size=4, word_timestamps=True, vad_filter=a.vad, initial_prompt=d.CFG.get("vocabulary") or None, language=a.lang, condition_on_previous_text=False)[0]:
         out += [dict(w=w.word.strip(), s=round(w.start, 2), e=round(w.end, 2), p=round(w.probability, 2)) for w in g.words or []]; print(f"{g.start:7.2f}  {g.text.strip()}")
     Path(a.out).write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
 
@@ -72,7 +72,7 @@ def main():
     s = sp.add_parser("sheet"); s.add_argument("video"); s.add_argument("outdir"); s.add_argument("--fps", type=float, default=2); s.set_defaults(f=cmd_sheet)
     s = sp.add_parser("cuts"); s.add_argument("video"); s.add_argument("--th", type=float, default=0.25); s.set_defaults(f=cmd_cuts)
     s = sp.add_parser("silences"); s.add_argument("video"); s.add_argument("--db", type=float, default=-35); s.add_argument("--min", type=float, default=0.35); s.set_defaults(f=cmd_silences)
-    s = sp.add_parser("transcribe"); s.add_argument("video"); s.add_argument("out"); s.add_argument("--model", default="small.en"); s.add_argument("--vad", action="store_true"); s.set_defaults(f=cmd_transcribe)
+    s = sp.add_parser("transcribe"); s.add_argument("video"); s.add_argument("out"); s.add_argument("--model"); s.add_argument("--vad", action="store_true"); s.set_defaults(f=cmd_transcribe)
     s = sp.add_parser("loud"); s.add_argument("video"); s.add_argument("--win", type=float, default=0.1); s.set_defaults(f=cmd_loud)
     a = p.parse_args(); a.f(a)
 

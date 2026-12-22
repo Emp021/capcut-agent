@@ -90,8 +90,7 @@ before it touches your project.
 Fix its edit in CapCut and leave it on the timeline. Next time it reads what you changed, writes it down, saves your caption,
 text and flash styles, and then clears the timeline itself, so the following edit starts closer to how you like it.
 
-Any footage works (gameplay, streams, podcasts, vlogs, tutorials) on any canvas your CapCut project uses (9:16, 16:9,
-1:1).
+Best tested on vertical gameplay-stream Shorts. Other footage and formats are possible but untried: see [What's tested](#whats-tested).
 
 ---
 
@@ -120,8 +119,8 @@ More on [the channel](https://www.youtube.com/@Drdihreal/shorts).
 ## Requirements
 
 - Windows with **CapCut desktop 9.x** (it writes CapCut's project files directly)
-- ffmpeg + ffprobe, Node.js, Python 3.10+
-- Python packages: `pip install -r requirements.txt` (numpy, pillow, faster-whisper, shazamio, yt-dlp, yt-dlp-ejs)
+- ffmpeg + ffprobe 7 or newer, Node.js, Python 3.10+
+- Python packages: `pip install -r requirements.txt` (numpy, pillow, faster-whisper, shazamio, yt-dlp)
 - An AI coding agent: Claude Code, Codex, OpenCode or Antigravity
 
 ## Install
@@ -157,13 +156,12 @@ Edit `~/.capcut-agent/config.json`:
 ```
 
 - `draft_name`: the one CapCut project the agent is allowed to edit (create an empty one for it)
-- `media_library`: your music, SFX and overlays
+- `media_library`: your music and sound effects, all directly in this folder (subfolders are not read)
 - optional: `ffmpeg_dir`, `python`, `node`, `capcut_drafts_dir`, `checkpoints_dir` (environment variables work too, see `scripts/settings.py`)
 - also useful: `vocabulary` (names and special words, for better captions) and `language`
 
 Run `python scripts/settings.py` to see what the scripts will use. Then ask your agent for an edit. **In Codex, start with
-`$capcut-agent`:** newer versions (0.176 and up) show the agent only skill names. Restart the agent if a new skill doesn't appear. The optional capcut MCP server works in any agent
-that supports MCP.
+`$capcut-agent`:** newer versions (0.176 and up) show the agent only skill names. Restart the agent if a new skill doesn't appear.
 
 **First save on your CapCut version:** let the agent make a tiny change, open CapCut, check it, close it. Keep CapCut
 closed whenever the agent saves.
@@ -173,8 +171,8 @@ closed whenever the agent saves.
 - **Version 2:** in Claude Code on Windows with CapCut 9.9. Two earlier edits were rebuilt from start to finish and matched the original in picture
   and sound; clearing and saving were tested on copies of a real project. **No brand-new edit has been delivered with version 2 yet.**
 - **Version 1:** every edit in the showcase, CapCut 9.8-9.9.
-- **The automatic style (`kit.py`)** is made for vertical videos with a webcam on top and gameplay below. Other formats (16:9, podcasts,
-  vlogs) should work through `capdraft.py`, but have not been tried.
+- **The automatic style (`kit.py`)** and the cut finder are made for landscape footage turned into a vertical video, webcam on top and gameplay
+  below. Other formats (16:9 results, podcasts, vlogs) need a build on `capdraft.py` and have not been tried.
 - **Codex, OpenCode and Antigravity** load the same folder; no full edit has been made in them yet.
 - **Experimental:** mode 2 (raw footage only), and zooms as real CapCut keyframes (zooms are pre-rendered clips for now).
 
@@ -191,7 +189,7 @@ scripts/preview.py, verify_saved.py    side-by-side preview; strict check
 scripts/learn.py            what you changed in the last edit
 scripts/settings.py         your paths (config.json / environment variables)
 scripts/setup_check.ps1     checks the install
-examples/                   a blank build file, a version 2 edit, a build without kit.py
+examples/                   a blank build file, a version 2 edit, a build without kit.py, a layout preview
 styles/style_bank.json      starter caption / title / label / flash styles (the example channel's look)
 assets/                     red and green flash overlays
 ```

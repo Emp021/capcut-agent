@@ -3,8 +3,8 @@
 **Downloads**
 - The sound stopped after 45 s of a 2-minute part while the downloader reported success. `fetch_clips.py` compares sound and picture
   to the end, puts fresh sound back in and proves it is in sync. `fetch_clips.py --check <file>` tests any file.
-- "Signature / n challenge solving failed": update yt-dlp and yt-dlp-ejs together, in versions that accept each other (0.8.0 with
-  yt-dlp 2026.11.23 works), and have Node.js installed.
+- "Signature / n challenge solving failed": update with `python -m pip install -U "yt-dlp[default]"` (that brings the matching yt-dlp-ejs), and
+  have Node.js installed.
 - Clips whose sound and picture start at different times (up to 4.6 s seen) are fine: all tools share one clock.
 
 **Cuts**
@@ -19,6 +19,7 @@
   first refusal and keeps the answers. Wait and run it again; don't try to get around the limit.
 - The first YouTube hit is often another recording (live, slowed, another player). `fetch_track.py` listens before keeping one.
 - Loop-based songs match at several places in the file. Harmless: the same loop sounds the same.
+- A file is in the library but never found: only the top level of the library folder is read, no subfolders.
 - The media library is empty: songs and effects can only be named by Shazam. Fill the library, then `--redo sounds`.
 
 **Captions**

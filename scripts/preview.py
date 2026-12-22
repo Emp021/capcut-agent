@@ -64,7 +64,7 @@ def picture_graph(items, W, H, fps, first=0, texts=True, photos=True, tmp=None, 
         fl.append(f"[{last}][v{n}]overlay={round(vx0)}:{round(vy0)}:eof_action=pass:enable='between(t,{z['at'] - .001:.4f},{z['at'] + z['dur'] - .5 / fps:.4f})'[b{n + 1}]"); n += 1; last = f"b{n}"
     if texts:
         for i, z in enumerate(z for z in items if z["kind"] in ("texts", "text_templates")):
-            s = re.sub(r"[^\u0000-\u024f\u2010-\u2122]", "", z["item"]).strip()
+            s = re.sub(r"[^\u0000-\u052f\u2010-\u2122]", "", z["item"]).strip()
             if not s: continue
             (tmp / f"t{i}.txt").write_text(s, encoding="utf-8"); size = max(9, min(W * (.085 if z["kind"] == "text_templates" else .1 * z["scale"] / .7), W * 1.45 / max(6, len(s)))); col = "0x" + z["colors"].split("/")[0] if z["colors"] else "white"; tf = str(tmp / f"t{i}.txt").replace("\\", "/").replace(":", "\\:")
             fl.append(f"[{last}]drawtext=fontfile='{FONT}':textfile='{tf}':fontsize={size:.0f}:fontcolor={col}:borderw=2:x=w/2*(1+({z['x']}))-tw/2:y=h/2*(1-({z['y']}))-th/2:enable='between(t,{z['at']:.3f},{z['at'] + z['dur'] - .001:.3f})'[x{i}]"); last = f"x{i}"

@@ -9,8 +9,8 @@ Plan on about half an hour. Most of it is downloads.
 | Windows 10 or 11 | Windows 10 Home | The skill writes CapCut's Windows project files. macOS is not supported yet. |
 | CapCut desktop 9.x | 9.8 and 9.9 | |
 | A coding agent | Claude Code (tested), Codex, OpenCode or Antigravity | |
-| Python | 3.10 or newer | |
-| ffmpeg + ffprobe | any 2024+ build | |
+| Python | 3.11 | 3.10 or newer. |
+| ffmpeg + ffprobe | 7 or newer | Older versions cannot draw the previews. |
 | Node.js | 20 or newer | Only used by the YouTube downloader. |
 | Computer | 4 processor cores | A few GB of free disk space. No graphics card needed. |
 
@@ -58,7 +58,8 @@ Open `C:\Users\<you>\.capcut-agent\config.json`:
 ```
 
 - `draft_name`: the ONE CapCut project the agent may edit. Create an empty one in CapCut and use its exact name.
-- `media_library`: one folder with your music and sound effects. Clear file names help: the skill finds files by name.
+- `media_library`: one folder with your music and sound effects. Put the files directly in it: subfolders are not read.
+  Clear file names help, the skill finds files by name.
 - `jobs_dir`: downloaded clips go here. **Keep them:** your CapCut project points at these files.
 - Only if they are not on PATH: `ffmpeg_dir`, `python`, `node`.
 

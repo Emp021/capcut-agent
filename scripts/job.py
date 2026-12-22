@@ -20,17 +20,21 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("job"); [ap.add_argument("--" + k) for k in ("ref", "stream", "start", "end", "cookies")]; ap.add_argument("--redo", default=""); a = ap.parse_args()
     J = Path(a.job) if Path(a.job).is_absolute() else d.JOBS / a.job; W = J / "work"; W.mkdir(parents=True, exist_ok=True); sf = W / "state.json"; S = json.loads(sf.read_text()) if sf.exists() else {}; t0 = time.time(); env = {**os.environ, "PYTHONIOENCODING": "utf-8", "OMP_NUM_THREADS": "3"}
     if a.ref or a.stream:
-        r = subprocess.run([d.PY, "-X", "utf8", HERE / "fetch_clips.py", *[x for k in ("ref", "stream", "start", "end", "cookies") if getattr(a, k) for x in ("--" + k, getattr(a, k))]], cwd=J, env=env)
+        r = subprocess.run([d.PY, "-X", "utf8", HERE / "fetch_clips.py", "--out", J.resolve(), *[x for k in ("ref", "stream", "start", "end", "cookies") if getattr(a, k) for x in ("--" + k, getattr(a, k))]], cwd=J, env=env)
         if r.returncode: sys.exit("download step failed, see above")
     ref = next((f for f in sorted(J.glob("reference.*")) if f.suffix in (".webm", ".mp4", ".mkv")), None); raws = sorted(f for f in J.iterdir() if f.suffix in (".webm", ".mp4", ".mkv") and f.name.startswith("raw"))
-    fixed = {f.stem.split("_")[1] for f in raws if f.stem.startswith("rawfix")}; raws = [f for f in raws if f.stem.startswith("rawfix") or f.stem.split("_")[1:2] and f.stem.split("_")[1] not in fixed]      # a repaired file replaces its original
-    if not ref or not raws: sys.exit(f"need reference.webm and raw_*.webm in {J}")
+    part = lambda f: (re.search(r"\d+", f.stem) or [f.stem])[0]; mended = {part(f) for f in raws if f.stem.startswith("rawfix") or f.stem.endswith("_fixed")}
+    raws = [f for f in raws if not f.stem.endswith("_audio") and (f.stem.startswith("rawfix") or f.stem.endswith("_fixed") or part(f) not in mended)]      # a repaired file replaces its original
+    if not ref or not raws: sys.exit(f"need reference.webm (or .mp4) and raw_*.webm (or .mp4) in {J}")
     if not (S.get("files") == [[f.name, f.stat().st_size] for f in [ref, *raws]]):
         from fetch_clips import check
         for f in [ref, *raws]:
             c = check(f)
             if not c["ok"]: sys.exit(f"{f.name} is damaged: {c['problems']} - run fetch_clips.py again (it repairs or re-downloads)")
         S["files"] = [[f.name, f.stat().st_size] for f in [ref, *raws]]
+    for f in raws:
+        P = d.probe(f)
+        if P["width"] < 1.3 * P["height"]: print(f"  NOTE: {f.name} is {P['width']}x{P['height']}. The cut finder is made for landscape footage: check every cut by eye, and build on capdraft.py instead of kit.py.", flush=True)
     args = {"sheets": [ref, W, "--sheets"], "flashes": [ref, W, "--flashes"], "cuts": [ref, *raws, "--out", W], "words": [W, ref], "sounds": [ref, W]}; run, done, bad = {}, set(), {}; redo = set(filter(None, a.redo.split(",")))
 
     def key(n): return json.dumps([S["files"], [round((HERE / s).stat().st_mtime) for s in STEPS[n][2]], [S.get(q, {}).get("at") for q in STEPS[n][0]]])
@@ -57,7 +61,7 @@ def main():
     b = J / "build.py"
     if not b.exists(): b.write_text(re.sub(r"sys\.path\.insert\(0, .*", lambda _: f'sys.path.insert(0, r"{HERE}")', (HERE.parent / "examples/build_template.py").read_text(encoding="utf-8"), count=1), encoding="utf-8"); print(f"  build.py: ready to fill in ({b})")
     T = d.probe(ref)["duration"]; R = [f"# {J.name}", f"reference {T:.1f} s, raw: {', '.join(f.name for f in raws)}"]
-    if T > 40: R.append(f"NOTE: longer than 40 s. Edits up to 40 s did much better so far (small sample): think about ending at the punchline.")
+    if T > 40: R.append(f"NOTE: longer than 40 s. Edits up to 40 s did better on the channel these rules come from (small sample): think about ending at the punchline.")
     for n in STEPS: R += [f"\n## {n}" + (f"  !! {bad[n]}" if n in bad else ""), "```", (W / f"{n}.log").read_text(encoding="utf-8", errors="replace").strip() if (W / f"{n}.log").exists() and n not in bad else "-", "```"]
     (W / "REPORT.md").write_text("\n".join(R), encoding="utf-8"); print(f"\n{W / 'REPORT.md'}  ({time.time() - t0:.0f} s)" + (f"  FAILED: {', '.join(bad)}" if bad else "")); sys.exit(bool(bad))
 

@@ -27,5 +27,5 @@ for i, (p, w, h, g) in enumerate(L):
     cx, cy = 540 + g["x"] * 540, 960 - g["y"] * 960
     fc.append(f"[{i+1}:v]scale={int(W)}:{int(H)}[l{i}]")
     fc.append(f"[{last}][l{i}]overlay={int(cx - W / 2)}:{int(cy - H / 2)}[o{i}]"); last = f"o{i}"
-args += ["-filter_complex", ";".join(fc), "-map", f"[{last}]", "-frames:v", "1", "-vf" if False else "-q:v", "3", sys.argv[2]]
+args += ["-filter_complex", ";".join(fc), "-map", f"[{last}]", "-frames:v", "1", "-q:v", "3", sys.argv[2]]
 subprocess.run(args, check=True)

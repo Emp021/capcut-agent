@@ -24,7 +24,10 @@ WHITE, RED, ORANGE, GREEN, YELLOW = "#ffffff", "#ff0000", "#ff8c00", "#00ff00", 
 
 class Kit:
     def __init__(self, job, project=None):
-        self.job = Path(job) if Path(job).is_absolute() else d.JOBS / job; self.work = self.job / "work"; self.J = json.loads((self.work / "cuts.json").read_text(encoding="utf-8")); self.ref = next(self.job.glob("reference.*"))
+        self.job = Path(job) if Path(job).is_absolute() else d.JOBS / job; self.work = self.job / "work"; self.J = json.loads((self.work / "cuts.json").read_text(encoding="utf-8")); self.ref = next(f for f in sorted(self.job.glob("reference.*")) if f.suffix in (".webm", ".mp4", ".mkv"))
+        for r in self.J["raws"]:
+            P = d.probe(r)
+            if P["width"] < 1.3 * P["height"]: raise SystemExit(f"{Path(r).name} is {P['width']}x{P['height']}: kit.py needs landscape raw footage (webcam in a corner over the gameplay). For anything else build on capdraft.py directly.")
         self.cuts = [dict(c) for c in self.J["cuts"]]; self.d = Draft(project or d.PROJECT); self.d.clear_tracks(); self.tr = {}; self.assets = self.d.dir / "capcut_assets"; self.end = round(self.cuts[-1]["end"] * 30) / 30
         self.lib = {p.name: p for p in d.LIBRARY.iterdir() if p.suffix.lower() in d.AUDIO_EXT}
 
@@ -114,7 +117,7 @@ class Kit:
     def align(self, text):
         """corrected text -> word times from work/words.json; words whisper did not hear get times in between"""
         import difflib
-        n = lambda s: re.sub(r"[^a-z0-9]", "", s.lower().replace("|", "")); T = text.split()
+        n = lambda s: re.sub(r"[\W_]", "", s.lower()); T = text.split()
 
         def lay(name):
             f = self.work / name; H = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []; at, sure = [None] * len(T), [False] * len(T)

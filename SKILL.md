@@ -44,8 +44,9 @@ fails (a login is needed: ask before `--cookies`) or the moment is not in the ra
    reference's on-screen words, then the meaning. Songs and effects: "sure" goes in; "check" only with a flash, cut or label on that
    frame; "weak" stays out; an **unexplained loud hit** is reported, never silently dropped. "SHAZAM NOT FINISHED": run again later
    before saying there is no music.
-3. **Missing song:** `scripts/fetch_track.py "<title> - <artist>" --added work/added.wav` tries several uploads (also slowed / sped up)
-   and keeps only one that really matches. Then `job.py "<title>" --redo sounds`. Nothing matches: use a library song that fits, say so.
+3. **Missing song or effect:** `scripts/fetch_track.py "<title> - <artist>" --added work/added.wav` tries several uploads (also slowed / sped up)
+   and keeps only one that really matches. Then `job.py "<title>" --redo sounds`. Nothing matches: use a library song that fits, say so. Openly licensed
+   sounds: `fetch_audio.py --requests list.json`, a list like `[{"name": "whoosh", "query": "whoosh", "kind": "sfx"}]`; name CC BY credits in the report.
 4. **Build:** fill in the decisions in the job folder's `build.py` (job.py puts it there; finished example:
    [build_mustve.py](examples/build_mustve.py)). Running it draws `work/preview.mp4` (reference left, edit right) and runs the strict
    check. CapCut is not touched.
@@ -58,7 +59,7 @@ fails (a login is needed: ask before `--cookies`) or the moment is not in the ra
 7. **Report** in plain words: length, what differs from the reference on purpose, stand-in music, doubtful words, what could not be
    checked. Ask the user to open CapCut and review.
 
-**What kit.py covers:** a vertical 1080x1920 video with a webcam on top and gameplay below. For another canvas or layout, use the same
+**What kit.py covers:** landscape raw footage turned into a vertical 1080x1920 video with a webcam on top and gameplay below. For another canvas or layout, use the same
 analysis, then build on `capdraft.py` directly (see [build_flagged.py](examples/build_flagged.py)); measure a new layout with `reg.py`.
 
 ## Workflow B: edit on its own (raw only, experimental)

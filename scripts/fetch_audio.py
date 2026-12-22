@@ -2,7 +2,8 @@
 """Fetch openly licensed audio candidates and prepare a CapCut asset manifest.
 
 Only CC0, public-domain-marked, and CC BY assets are accepted by default.
-No YouTube extraction is implemented.
+No YouTube extraction is implemented. Files go straight into your media library (the other scripts read only its top level),
+sources and credits into _openverse_manifest.json there. CC BY needs a credit in your video description.
 """
 from __future__ import annotations
 
@@ -186,10 +187,7 @@ def process_request(request: dict, args: argparse.Namespace, ffmpeg: str, ffprob
                 record["errors"].append(f"Primary search had no results; fallback query used: {search_query}")
             break
 
-    out_dir = root / kind
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (root / "music").mkdir(parents=True, exist_ok=True)
-    (root / "sfx").mkdir(parents=True, exist_ok=True)
+    out_dir = root
     with tempfile.TemporaryDirectory(prefix="capcut-audio-", dir=root) as temp:
         staging = Path(temp)
         tried = 0
@@ -240,7 +238,7 @@ def process_request(request: dict, args: argparse.Namespace, ffmpeg: str, ffprob
 def main() -> int:
     parser = argparse.ArgumentParser(description="Search openly licensed audio and prepare CapCut-ready files plus a manifest.")
     parser.add_argument("--requests", required=True, type=Path, help="JSON array of {name, query, kind, max_duration_seconds?, format?}")
-    parser.add_argument("--output-dir", type=Path, default=Path("capcut_assets"), help="Asset root; music/ and sfx/ are created inside")
+    parser.add_argument("--output-dir", type=Path, default=settings.LIBRARY, help="Where the files go (default: your media library)")
     parser.add_argument("--candidates", type=int, default=8, help="Openverse candidates to inspect per request (1-20)")
     args = parser.parse_args()
     if not 1 <= args.candidates <= 20:
@@ -261,10 +259,10 @@ def main() -> int:
 
     root = args.output_dir.resolve()
     root.mkdir(parents=True, exist_ok=True)
-    log_path = root / "fetcher.log"
+    log_path = root / "_openverse.log"
     logging.basicConfig(filename=log_path, encoding="utf-8", level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s")
-    manifest_path = root / "manifest.json"
+    manifest_path = root / "_openverse_manifest.json"
     previous = []
     if manifest_path.is_file():
         try:

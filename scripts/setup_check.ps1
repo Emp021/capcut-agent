@@ -25,6 +25,12 @@ if ($v) {
     try { $o = & $s[$t] $(if ($t -eq "NODE") { "--version" } else { "-version" }) 2>$null | Select-Object -First 1 } catch {}
     Report @{ FF = "ffmpeg"; FFPROBE = "ffprobe"; NODE = "Node.js" }[$t] ([bool]$o) $(if ($o) { "$o".Substring(0, [Math]::Min(40, "$o".Length)) } else { "not on PATH (or set it in config.json)" })
   }
+  # the previews hand ffmpeg its filters in a file, which needs ffmpeg 7 or newer
+  $t = [IO.Path]::GetTempFileName(); Set-Content -LiteralPath $t -Value "color=black:s=16x16:d=0.1[o]" -Encoding ascii
+  $ok = $false
+  try { & $s["FF"] -v error "-/filter_complex" $t -map "[o]" -f null - 2>$null; $ok = $LASTEXITCODE -eq 0 } catch {}
+  Remove-Item -LiteralPath $t
+  Report "  ffmpeg 7 or newer" $ok $(if ($ok) { "yes" } else { "this ffmpeg is too old for the previews: install a newer one" })
   $d = $s["DRAFTS"]
   Report "CapCut projects folder" (Test-Path -LiteralPath $d) $d
   $n = $s["DRAFT"]

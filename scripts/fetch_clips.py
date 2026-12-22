@@ -1,11 +1,11 @@
-"""fetch_clips.py --ref <short URL> --stream <VOD URL> --start 1:23:45 --end 1:34:10 [--pad 20] [--cookies chrome]
+"""fetch_clips.py --ref <short URL> --stream <VOD URL> --start 1:23:45 --end 1:34:10 [--pad 20] [--cookies chrome] [--out <job folder>]
 Downloads the reference Short and the raw stream slice side by side, then CHECKS every file and repairs it if needed.
   fetch_clips.py --check <file> [seconds]    only check one file (expected length optional)
 
 Checks: picture and sound both run to the end, no holes over 0.3 s, length as asked. A raw whose sound broke off (it
-happened on "Lost 5000 Viewers": sound lost after 45 s, "success" reported) gets its sound fetched again, lined up with
+happened: sound lost after 45 s, "success" reported) gets its sound fetched again, lined up with
 what survived and put back (raw_*_fixed.webm); if that is impossible the slice is downloaded once more, else it stops.
-Raw: best resolution/fps, VP9/H.264 before AV1. Everything stays in <jobs>/<title>/ (the draft points at the files).
+Raw: best resolution/fps, VP9/H.264 before AV1. Everything stays in the job folder, by default <jobs>/<title>/ (the draft points at the files).
 """
 import argparse, concurrent.futures as cf, json, os, re, subprocess, sys, time
 from pathlib import Path
@@ -101,11 +101,11 @@ def get_raw(url, s, e, out, ck):
     raise RuntimeError("the raw slice is still broken after two tries: " + " | ".join(notes))
 
 
-def fetch(ref, stream, start, end, pad=20.0, cookies=None):
+def fetch(ref, stream, start, end, pad=20.0, cookies=None, folder=None):
     s0, e0 = secs(start), secs(end)
     if e0 <= s0: raise SystemExit("end must be after start")
     s, e = max(0.0, s0 - pad), e0 + pad; ck = ["--cookies-from-browser", cookies] if cookies else []; t = time.time()
-    title = ytdlp([*ck, "--print", "%(title)s", ref], 120); out = d.JOBS / (re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", title).strip(" .") or "job"); out.mkdir(parents=True, exist_ok=True)
+    title = ytdlp([*ck, "--print", "%(title)s", ref], 120); out = Path(folder) if folder else d.JOBS / (re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", title).strip(" .") or "job"); out.mkdir(parents=True, exist_ok=True)
 
     def get_ref():
         for i in (1, 2):
@@ -124,5 +124,5 @@ if __name__ == "__main__":
     if "--check" in sys.argv:
         i = sys.argv.index("--check"); print(json.dumps(check(sys.argv[i + 1], float(sys.argv[i + 2]) if len(sys.argv) > i + 2 else None), indent=1)); sys.exit()
     ap = argparse.ArgumentParser(); ap.add_argument("--ref", required=True); ap.add_argument("--stream", required=True); ap.add_argument("--start", required=True); ap.add_argument("--end", required=True)
-    ap.add_argument("--pad", type=float, default=20.0); ap.add_argument("--cookies"); a = ap.parse_args()
-    print(json.dumps(fetch(a.ref, a.stream, a.start, a.end, a.pad, a.cookies), indent=1, ensure_ascii=False))
+    ap.add_argument("--pad", type=float, default=20.0); ap.add_argument("--cookies"); ap.add_argument("--out"); a = ap.parse_args()
+    print(json.dumps(fetch(a.ref, a.stream, a.start, a.end, a.pad, a.cookies, a.out), indent=1, ensure_ascii=False))
