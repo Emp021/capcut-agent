@@ -1,7 +1,7 @@
-"""Worked example: a complete, user-reviewed build script (one real 29.6 s Short, split facecam/gameplay layout).
+"""Worked example: a build written directly on capdraft.py, without kit.py (one real 29.6 s Short, made with version 1).
 
-Copy it to build_<name>.py for a new job and replace CUTS, captions, labels, flashes, SFX and music with that job's
-values. Every number here came out of the workflow in SKILL.md (cutmap/refine_cuts, sfx_scan, music_scan, ...).
+Use this pattern when kit.py does not fit: raw footage without a reference, another canvas or another layout. For the split
+webcam + gameplay layout use build_template.py. Replace CUTS, captions, labels, flashes, SFX and music with your own.
 The file names under LIB are the ones in the author's media library - use your own.
 
 usage: python build_flagged.py <raw clip> [--dry]      (--dry prints the captions and saves nothing)
@@ -18,7 +18,7 @@ LIB = str(settings.LIBRARY).replace("\\", "/") + "/"
 DRY = "--dry" in sys.argv
 END = 29.6
 
-# refine_cuts.py (audio) + frame matching for the fast-forward; timeline time == reference time
+# the cut map (now: findcuts.py); timeline time == reference time
 CUTS = [(0.0000, 2.2667, 7.9914), (3.4000, 5.2333, 24.6580), (5.2333, 7.8333, 27.0914), (7.8333, 9.0000, 30.3414),
         (9.0000, 10.0333, 33.3414), (10.0333, 10.6000, 34.4748), (10.6000, 12.5333, 36.9748), (12.5333, 13.9000, 37.5414),
         (13.9000, 14.8667, 37.9914), (14.8667, 16.8000, 38.1080), (16.8000, 18.7667, 39.9248), (18.7667, 19.2667, 39.9914),
@@ -99,12 +99,12 @@ for tr, at, dur, role, runs, y, sc in ANN:
 
 # ---- flashes (banked) — reference: green 4.133, red 16.133 / 19.367 / 28.033; + my reaction beat "Oh My God" ----
 fl = d.add_track("video", "Flashes")
-# user fix 2026-12-02: no flash on the *Disconnects* event label (28.033) — label + Discord Leave carry it
+# reviewed: no flash on the *Disconnects* event label (28.033) — label + Discord Leave carry it
 FLASH = [(4.133, "flash_green"), (6.200, "flash_red"), (16.133, "flash_red"), (19.367, "flash_red")]
 for at, role in FLASH:
     d.add_styled(role, fl, at, 0.367)
 
-# ---- SFX (sfx_scan on residual.py's added layer; each starts on its flash/label frame) ----
+# ---- SFX (now: sounds.py; each starts on its flash/label frame) ----
 SUS = LIB + "5 + Suspense Sound Effects No Copyright (Free To Use For Video Editing) #videoediting #soundeffects_0_23.mp4"
 BOOM = LIB + "vine-boom-392646.mp3"
 sfx = d.add_track("audio", "SFX")
@@ -113,7 +113,7 @@ for at, f, src, dur, vol in [
     (5.152, LIB + "S_click shutter .mp3", 0.257, 0.40, 1.0),        # added-layer 0.68, on the cut to the friend
     (6.200, SUS, 2.10, 2.00, 0.354),                                # my flash pair on "God"
     (16.133, BOOM, 0.035, 0.90, 0.38),                              # added-layer 0.95 (16.212 @ src 0.114), started on the flash
-    # user fix 2026-12-02: the reference's unflashed booms at 17.23 / 18.287 deleted — no impact hit without a flash
+    # reviewed: the reference's unflashed booms at 17.23 / 18.287 deleted — no impact hit without a flash
     (19.367, SUS, 2.133, 1.767, 0.354),                             # "No, no, no" red flash (reference sting lands here)
     (28.033, LIB + "Discord Leave Call Sound Effect #sfx_0_1.mp4", 0.184, 0.70, 0.70),   # 0.89 (28.079 @ 0.230), on flash
     (28.733, LIB + "S_pop sound.MP3", 0.057, 0.23, 0.40),           # 0.44, *Haha*

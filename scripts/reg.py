@@ -1,9 +1,9 @@
 """reg.py <ref> <ref_t> <raw> <raw_t> <x0> <y0> <x1> <y1> <rmin> <rmax> [step]
 Find how the raw frame is scaled/placed inside the reference (720x1280) for the given ref patch box.
-Prints best r (ref px per raw px), translation, and the CapCut (scale, x, y) for a 1080x1920 canvas."""
-import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import settings as _S
+Prints best r (ref px per raw px), translation, and the CapCut (scale, x, y) for a 1080x1920 canvas.
+Only for a NEW stream layout (webcam somewhere else); the usual layouts are measured by findcuts.py. One run at a time: it is heavy."""
 import subprocess, sys, numpy as np
-FF = _S.FF
+from ddcore import FF
 def frame(p, t, w, h):
     b = subprocess.run([FF, "-v", "error", "-ss", str(t), "-i", p, "-frames:v", "1", "-vf", f"scale={w}:{h},format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
     return np.frombuffer(b, np.uint8).reshape(h, w).astype(np.float32)

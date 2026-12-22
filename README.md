@@ -7,17 +7,69 @@ desktop project. It cuts, captions, adds text, flashes, zooms, music and sound e
 into the CapCut project file. You open CapCut and review, tweak or export. No mouse or keyboard automation, and a
 backup before every save.
 
+## 🆕 What's new in version 2 (22 December 2026)
+
+**This is a new, much bigger version of capcut-agent.** The tools were rebuilt, not patched. What changed since version 1:
+
+- **Finds the music and effects far more reliably.** It takes the raw footage's own sound out, finds the songs, takes those out too, and only
+  then looks for effects. Anything it is not sure about is listed instead of guessed.
+- **Cuts from sound and picture together**, so repeated sounds and still scenes no longer fool it.
+- **Learns from you by itself.** Before a new edit it compares your version with its own, item by item, and writes down what you changed.
+- **Clears the old video for you**, compound clips included, and checks the saved files afterwards. An old compound clip can no longer turn the
+  new edit black.
+- **A preview before CapCut:** the reference and your edit side by side in one video.
+- **A strict final check:** picture *and* sound of every cut, plus every song and effect.
+- **Repairs broken downloads:** sound that stops halfway is noticed, fetched again and put back in sync.
+- **One command does the analysis**, resumes where it stopped, and stops a step that hangs.
+
+Full list, how to update from version 1, and known limits: **[CHANGELOG.md](CHANGELOG.md)**. New here? Start with **[SETUP.md](SETUP.md)**.
+
+### See the difference
+
+**The same moment, version 1 and version 2.** The original edit has a red flash and a boom here. Version 1 took the red for players in the
+game and left both out, and that is how the Short was published. Version 2 found them by itself (slowed down):
+
+<img src="showcase/version-2/missed-flash.gif" width="480" alt="Left, version 1: no flash. Right, version 2: a red flash over the same moment">
+
+<sub>Left: the published Short. Right: version 2's preview drawing, so its fonts look simpler than in CapCut.</sub>
+
+**Measured on real edits:**
+
+| | Version 1 | Version 2 |
+|---|---|---|
+| Cut position against the real sound change | up to 67 ms early (1 edit) | typically within 10 ms, worst 35 ms (23 cuts, 3 edits) |
+| Mistakes planted in a finished edit (wrong clip, shifted sound, missing boom) | - | 3 of 3 found |
+| Old video still on the timeline as a compound clip | could turn the new edit black | removed; saved files checked |
+| What you changed in the last edit | read by hand | found and written down by itself |
+| Analysing a 20-26 s Short (4-core PC, without downloads) | many separate steps | one command, 2.5-4 minutes |
+
+**What the strict check tells you** (shortened, real output):
+
+```
+  start   end    picture (game/face, late by)    sound (match, late by)
+   8.90  10.20   0.98 / 0.98    +33 ms          1.00   +9 ms       ok
+  10.20  20.23   0.96 / 0.98    +33 ms          0.83   -7 ms       ok
+added sounds
+   0.00  20.23  Chopin Nocturne Op. 9 No. 2              match 0.41, -9 ms
+  17.80   1.13  vine-boom                                match 0.93, -4 ms
+
+ALL MATCH
+```
+
+---
+
 ## Ways to use it
 
 ### 1. Mimic an edit: give it a finished video and the raw footage
 
 Show it an edit you like, and the footage it was cut from. It rebuilds that edit on the raw, in your project:
 
-- **frame-exact cuts**, found by matching the edit's audio and picture against the raw;
+- **exact cuts**, punch-ins and slow zooms, found by matching the edit's sound and picture against the raw;
 - **captions** timed to every word;
 - **text, labels, flashes and zooms** at the same moments and in the same style;
 - **music and sound effects**: it strips the raw's own audio out of the edit to hear only what was added, then finds
-  those tracks in your library (or names them with Shazam).
+  those tracks in your library (or names them with Shazam);
+- **a side-by-side preview and a strict check** before anything reaches CapCut.
 
 ```
 "Rebuild this edit in my CapCut project: <edited video URL>. The raw is <video URL> from 1:02:10 to 1:04:30."
@@ -35,15 +87,17 @@ before it touches your project.
 
 ### 3. Teach it your style
 
-Fix its edit in CapCut. Next time, it reads what you changed, saves your caption, text and flash styles, and writes
-the lesson into the skill, so the following edit starts closer to how you like it.
+Fix its edit in CapCut and leave it on the timeline. Next time it reads what you changed, writes it down, saves your caption,
+text and flash styles, and then clears the timeline itself, so the following edit starts closer to how you like it.
 
 Any footage works (gameplay, streams, podcasts, vlogs, tutorials) on any canvas your CapCut project uses (9:16, 16:9,
 1:1).
 
 ---
 
-## How we use it
+## Made with this skill (version 1)
+
+> **These Shorts were made with version 1 of the skill.** Shorts made with version 2 are coming soon, and this section will be updated with them.
 
 We use capcut-agent to make gameplay-stream Shorts for the [Dr Dih](https://www.youtube.com/@Drdihreal) channel. These
 five were made in mode 1, each from a reference edit and the matching moment of a stream, then reviewed in CapCut. The
@@ -53,13 +107,13 @@ notes are from the build reports. The starter style in `styles/` is this channel
 |:---:|---|
 | [![That's Why He's The Owner 💀](https://i.ytimg.com/vi/dDcoi9HwP2g/oardefault.jpg)](https://www.youtube.com/shorts/dDcoi9HwP2g)<br>**[That's Why He's The Owner 💀](https://www.youtube.com/shorts/dDcoi9HwP2g)** | 34.0 s, 13 cuts. A teleport the audio couldn't place was found by picture matching; 5 labels, 3 flashes, music bed matched from the library. **Kept as built.** |
 | [![We Officially Lost Him 💀](https://i.ytimg.com/vi/SssFSzKm9-o/oardefault.jpg)](https://www.youtube.com/shorts/SssFSzKm9-o)<br>**[We Officially Lost Him 💀](https://www.youtube.com/shorts/SssFSzKm9-o)** | 37.6 s from two raw slices, handover found to the frame; black-and-white switch on frame 27.97 like the reference. **Kept as built.** |
-| [![Dr Donut Learns Japanese 💀](https://i.ytimg.com/vi/Q3evv5iWU3Q/oardefault.jpg)](https://www.youtube.com/shorts/Q3evv5iWU3Q)<br>**[Dr Donut Learns Japanese 💀](https://www.youtube.com/shorts/Q3evv5iWU3Q)** | 21.4 s, 10 cuts. Zoom onto the quiz box, red *FAIL* / green *CORRECT* labels with flashes, a quiet piano bed identified after loudness-normalising. Your fix: buzzers → vine-booms. |
+| [![Dr Donut Learns Japanese 💀](https://i.ytimg.com/vi/Q3evv5iWU3Q/oardefault.jpg)](https://www.youtube.com/shorts/Q3evv5iWU3Q)<br>**[Dr Donut Learns Japanese 💀](https://www.youtube.com/shorts/Q3evv5iWU3Q)** | 21.4 s, 10 cuts. Zoom onto the quiz box, red *FAIL* / green *CORRECT* labels with flashes, a quiet piano bed identified after loudness-normalising. The fix in review: buzzers → vine-booms. |
 | [![Must've Been The Wind 💀](https://i.ytimg.com/vi/BIBzBWgU2Eg/oardefault.jpg)](https://www.youtube.com/shorts/BIBzBWgU2Eg)<br>**[Must've Been The Wind 💀](https://www.youtube.com/shorts/BIBzBWgU2Eg)** | 20.2 s, 9 cuts. The music sat ~20 dB under the voice; isolating the added audio layer found it. |
 | [![DrGreedy Strikes Again 💀](https://i.ytimg.com/vi/fw-PNE2qZko/oardefault.jpg)](https://www.youtube.com/shorts/fw-PNE2qZko)<br>**[DrGreedy Strikes Again 💀](https://www.youtube.com/shorts/fw-PNE2qZko)** | 70.2 s, 47 cuts from a 228 s raw. The reference's static punch-ins and two unlabelled fast-forwards were found frame by frame; 4 music beds. |
 
-The worked example in [`examples/build_flagged.py`](examples/build_flagged.py) is
-[Bro's Friend Got Flagged 💀](https://www.youtube.com/shorts/wuGjTDsH2B0). More on
-[the channel](https://www.youtube.com/@Drdihreal/shorts).
+Two of them are worked examples: [`examples/build_mustve.py`](examples/build_mustve.py) (Must've Been The Wind, rebuilt with version 2) and
+[`examples/build_flagged.py`](examples/build_flagged.py) ([Bro's Friend Got Flagged 💀](https://www.youtube.com/shorts/wuGjTDsH2B0), version 1).
+More on [the channel](https://www.youtube.com/@Drdihreal/shorts).
 
 ---
 
@@ -67,10 +121,12 @@ The worked example in [`examples/build_flagged.py`](examples/build_flagged.py) i
 
 - Windows with **CapCut desktop 9.x** (it writes CapCut's project files directly)
 - ffmpeg + ffprobe, Node.js, Python 3.10+
-- Python packages: `pip install -r requirements.txt` (numpy, faster-whisper, shazamio, yt-dlp, yt-dlp-ejs)
+- Python packages: `pip install -r requirements.txt` (numpy, pillow, faster-whisper, shazamio, yt-dlp, yt-dlp-ejs)
 - An AI coding agent: Claude Code, Codex, OpenCode or Antigravity
 
 ## Install
+
+**[SETUP.md](SETUP.md) has the complete step-by-step guide.** `scripts/setup_check.ps1` checks the install. The short version:
 
 One folder works in every agent: they all read the same Agent Skills format (`SKILL.md` with `name` and
 `description`), and every script finds its own folder and reads your settings from `~/.capcut-agent/`, so nothing
@@ -103,9 +159,10 @@ Edit `~/.capcut-agent/config.json`:
 - `draft_name`: the one CapCut project the agent is allowed to edit (create an empty one for it)
 - `media_library`: your music, SFX and overlays
 - optional: `ffmpeg_dir`, `python`, `node`, `capcut_drafts_dir`, `checkpoints_dir` (environment variables work too, see `scripts/settings.py`)
+- also useful: `vocabulary` (names and special words, for better captions) and `language`
 
-Run `python scripts/settings.py` to see what the scripts will use. Then ask your agent for an edit (Codex:
-`$capcut-agent`; restart the agent if a new skill doesn't appear). The optional capcut MCP server works in any agent
+Run `python scripts/settings.py` to see what the scripts will use. Then ask your agent for an edit. **In Codex, start with
+`$capcut-agent`:** newer versions (0.176 and up) show the agent only skill names. Restart the agent if a new skill doesn't appear. The optional capcut MCP server works in any agent
 that supports MCP.
 
 **First save on your CapCut version:** let the agent make a tiny change, open CapCut, check it, close it. Keep CapCut
@@ -113,29 +170,38 @@ closed whenever the agent saves.
 
 ## What's tested
 
-- **Tested end to end:** mode 1 on vertical gameplay-stream Shorts in Claude Code (every edit above), CapCut 9.8-9.9.
-- **Should work, not yet tried:** other formats (16:9, podcasts, vlogs), since the builder follows your project's own
-  canvas; Codex, OpenCode and Antigravity, which load the same folder.
-- **Experimental:** mode 2 (raw footage only).
+- **Version 2:** in Claude Code on Windows with CapCut 9.9. Two earlier edits were rebuilt from start to finish and matched the original in picture
+  and sound; clearing and saving were tested on copies of a real project. **No brand-new edit has been delivered with version 2 yet.**
+- **Version 1:** every edit in the showcase, CapCut 9.8-9.9.
+- **The automatic style (`kit.py`)** is made for vertical videos with a webcam on top and gameplay below. Other formats (16:9, podcasts,
+  vlogs) should work through `capdraft.py`, but have not been tried.
+- **Codex, OpenCode and Antigravity** load the same folder; no full edit has been made in them yet.
+- **Experimental:** mode 2 (raw footage only), and zooms as real CapCut keyframes (zooms are pre-rendered clips for now).
 
 ## Repo layout
 
 ```
-SKILL.md                   the workflow the agent follows: modes, rules, tools, step-by-step, example style, review log
-scripts/capdraft.py        the CapCut project builder
-scripts/settings.py        per-user paths (config.json / env vars)
-scripts/*.py               cut mapping, audio separation, music/SFX search, picture matching, layout, verification
-examples/build_flagged.py  a complete, reviewed build script to copy per job
-examples/preview_layout.py composite a layout preview before saving
-styles/style_bank.json     starter caption / title / label / flash styles (the example channel's look)
-assets/                    red and green flash overlays
+SKILL.md                    what the agent follows: modes, rules, step by step, example style
+SETUP.md                    complete setup guide           CHANGELOG.md   what changed in each version
+references/problems.md      everything that went wrong once, and the fix
+scripts/job.py              the whole analysis in one command
+scripts/findcuts.py, words.py, looks.py, sounds.py    cuts, words, flashes, songs and effects
+scripts/kit.py, capdraft.py the style as functions; the CapCut project builder
+scripts/preview.py, verify_saved.py    side-by-side preview; strict check
+scripts/learn.py            what you changed in the last edit
+scripts/settings.py         your paths (config.json / environment variables)
+scripts/setup_check.ps1     checks the install
+examples/                   a blank build file, a version 2 edit, a build without kit.py
+styles/style_bank.json      starter caption / title / label / flash styles (the example channel's look)
+assets/                     red and green flash overlays
 ```
 
 ## Safety
 
 - Edits only the project named in your config; never creates or duplicates projects.
 - Backs up the project before every save to `~/.capcut-agent/checkpoints/` (restore = copy back with CapCut closed).
-- Refuses to save while CapCut is running, or if the build would contain missing media.
+- Before it clears the timeline it writes down your changes; if it can't read them, it stops and leaves the project as it was.
+- Refuses to save while CapCut is running, or if the build would contain missing media. Reads the saved files back afterwards.
 - Never exports or uploads unless you ask.
 
 ## Rights

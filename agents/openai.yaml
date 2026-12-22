@@ -1,0 +1,5 @@
+# Codex: how the skill appears in the skill picker
+interface:
+  display_name: "CapCut Agent: edit videos in CapCut"
+  short_description: "Rebuild an edit or cut raw footage inside your own CapCut project"
+  default_prompt: "Use $capcut-agent to edit a video in my CapCut project."

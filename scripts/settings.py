@@ -13,6 +13,8 @@ to print what the scripts will use.
     ffmpeg_dir           FFMPEG_DIR              folder with ffmpeg/ffprobe (default: whatever is on PATH)
     python               CAPCUT_AGENT_PYTHON     Python with yt-dlp, faster-whisper, shazamio (default: this Python)
     node                 CAPCUT_AGENT_NODE       Node.js, used by yt-dlp for YouTube's JS challenge (default: PATH)
+    vocabulary           CAPCUT_VOCABULARY       names and special words in your videos, helps the captions (e.g. "Minecraft: elytra, spawner")
+    language             CAPCUT_LANGUAGE         spoken language, two letters (default: en)
 """
 import json, os, shutil, sys
 from pathlib import Path
@@ -29,6 +31,7 @@ def _get(key, env, default):
     return v if v not in (None, "") else default
 
 
+CFG = {"vocabulary": _get("vocabulary", "CAPCUT_VOCABULARY", ""), "language": _get("language", "CAPCUT_LANGUAGE", "en")}
 SKILL = str(Path(__file__).resolve().parent.parent).replace("\\", "/")   # this skill's folder
 _LOCAL = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
 DRAFT = _get("draft_name", "CAPCUT_DRAFT", "")
@@ -78,7 +81,7 @@ if __name__ == "__main__":
         if CONFIG.exists(): print(f"{CONFIG} already exists, not overwritten")
         else:
             CONFIG.write_text(json.dumps({"draft_name": "", "media_library": str(LIBRARY), "jobs_dir": str(JOBS),
-                                          "ffmpeg_dir": "", "python": "", "node": ""}, indent=2), encoding="utf-8")
+                                          "ffmpeg_dir": "", "python": "", "node": "", "vocabulary": "", "language": "en"}, indent=2), encoding="utf-8")
             print(f"wrote {CONFIG} - fill in draft_name and media_library")
     for k in ("DRAFT", "DRAFTS", "LIBRARY", "JOBS", "CHECKPOINTS", "FF", "FFPROBE", "PY", "NODE"):
         print(f"{k:12} {globals()[k]}")

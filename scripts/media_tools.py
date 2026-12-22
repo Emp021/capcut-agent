@@ -1,21 +1,17 @@
-"""Local media analysis for Shorts edits.
+"""Local media analysis for any video file.
 
-Run with the Python from settings (has faster-whisper + shazamio):  python -X utf8 media_tools.py <cmd> ...
+For looking at any finished video (an export, a new reference). Jobs use looks.py / words.py / sounds.py instead.
 Commands:
   sheet <video> <outdir> [--fps 2]          contact sheets (6x5 tiles, timestamped) for visual review
   cuts <video> [--th 0.25]                  hard scene cuts (seconds)
-  flashes <video>                           red/colour flash frames (screen-flash overlays)
+  transcribe <video> <out.json> [--model small.en] [--vad]   word times of uncut footage
   silences <video> [--db -35] [--min 0.35]  silent spans in the audio (dead-air candidates)
-  transcribe <video> <out.json> [--model small.en]   word-level timestamps (faster-whisper)
-  identify <video> [--step 8]               Shazam lookup per window (music identification)
   loud <video> [--win 0.1]                  short-term loudness peaks (SFX hit candidates)
 """
-import argparse, asyncio, json, math, os, re, shutil, subprocess, sys, tempfile
+import argparse, json, math, re, subprocess
 from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import settings as _S
-FF = _S.FF
-FP = _S.FFPROBE
+from ddcore import FF, FP
 
 
 def duration(v):
@@ -45,30 +41,6 @@ def cmd_cuts(a):
     print(json.dumps([round(float(t), 3) for t in re.findall(r"pts_time:([\d.]+)", r.stderr)]))
 
 
-def cmd_flashes(a):
-    # per-frame mean chroma at 30 fps. The user's flashes are alpha 0.5 and ramp in over 2-3 frames, so compare
-    # each frame with the frame 3 back (a 1-frame jump test missed every flash of "Bro Scammed", 2026-12-02).
-    # red: V (Cr) rises; green: V and U both fall.
-    import statistics
-    r = run_ff(["-i", a.video, "-vf", "fps=30,scale=64:-1,signalstats,metadata=print", "-an", "-f", "null", "-"])
-    t, vals = None, {}
-    for line in r.stderr.splitlines():
-        m = re.search(r"pts_time:([\d.]+)", line)
-        if m: t = float(m.group(1)); continue
-        m = re.search(r"lavfi\.signalstats\.(VAVG|UAVG)=([\d.]+)", line)
-        if m and t is not None:
-            vals.setdefault(t, {})[m.group(1)] = float(m.group(2))
-    ts = sorted(vals)
-    red, green, last = [], [], -9
-    for i in range(3, len(ts)):
-        dv = vals[ts[i]]["VAVG"] - vals[ts[i - 3]]["VAVG"]; du = vals[ts[i]]["UAVG"] - vals[ts[i - 3]]["UAVG"]
-        if ts[i] - last < 0.5: continue
-        if dv > a.th: red.append(round(ts[i - 2], 3)); last = ts[i]
-        elif dv < -a.th * 0.6 and du < -a.th * 0.6: green.append(round(ts[i - 2], 3)); last = ts[i]
-    print(json.dumps({"red_flash_starts": red, "green_flash_starts": green,
-                      "note": "reference flashes only; the user also adds flash+SFX on big reaction beats"}))
-
-
 def cmd_silences(a):
     r = run_ff(["-i", a.video, "-af", f"silencedetect=noise={a.db}dB:d={a.min}", "-vn", "-f", "null", "-"])
     s = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", r.stderr)]
@@ -86,49 +58,22 @@ def cmd_loud(a):
 
 
 def cmd_transcribe(a):
+    """word times of a file nobody has cut yet (raw footage without a reference); jobs with a reference use words.py"""
+    import ddcore as d
     from faster_whisper import WhisperModel
-    model = WhisperModel(a.model, device="cpu", compute_type="int8")
-    segs, info = model.transcribe(a.video, word_timestamps=True, vad_filter=True)
-    words = [{"w": w.word.strip(), "s": round(w.start, 3), "e": round(w.end, 3)} for s in segs for w in (s.words or [])]
-    Path(a.out).write_text(json.dumps({"language": info.language, "words": words}, indent=1), encoding="utf-8")
-    print(f"{len(words)} words -> {a.out}")
-
-
-def cmd_identify(a):
-    from shazamio import Shazam
-    dur = duration(a.video)
-    tmp = Path(tempfile.mkdtemp())
-    async def go():
-        sh = Shazam(); found = {}
-        t = 0.0
-        while t < dur:
-            clip = tmp / f"w{int(t)}.mp3"
-            run_ff(["-loglevel", "error", "-y", "-ss", str(t), "-t", "10", "-i", a.video, "-vn", "-ac", "1", "-ar", "44100", str(clip)])
-            try:
-                res = await sh.recognize(str(clip))
-                tr = res.get("track")
-                if tr:
-                    key = f"{tr.get('title')} - {tr.get('subtitle')}"
-                    off = (res.get("matches") or [{}])[0].get("offset")
-                    # [window_start, song position at window start, implied song position at ref 0 (srcStart = this + ref_t)]
-                    found.setdefault(key, []).append([round(t, 1), off and round(off, 2), off and round(off - t, 2)])
-            except Exception as e:
-                found.setdefault("error", []).append(f"{t}: {e}")
-            t += a.step
-        return found
-    print(json.dumps(asyncio.run(go()), indent=1))
-    shutil.rmtree(tmp, ignore_errors=True)
+    M = WhisperModel(a.model, device="cpu", compute_type="int8", cpu_threads=3); out = []
+    for g in M.transcribe(d.audio(a.video, 16000), temperature=0.0, no_repeat_ngram_size=4, word_timestamps=True, vad_filter=a.vad, initial_prompt=d.CFG.get("vocabulary") or None, condition_on_previous_text=False)[0]:
+        out += [dict(w=w.word.strip(), s=round(w.start, 2), e=round(w.end, 2), p=round(w.probability, 2)) for w in g.words or []]; print(f"{g.start:7.2f}  {g.text.strip()}")
+    Path(a.out).write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
 
 
 def main():
     p = argparse.ArgumentParser(); sp = p.add_subparsers(dest="cmd", required=True)
     s = sp.add_parser("sheet"); s.add_argument("video"); s.add_argument("outdir"); s.add_argument("--fps", type=float, default=2); s.set_defaults(f=cmd_sheet)
     s = sp.add_parser("cuts"); s.add_argument("video"); s.add_argument("--th", type=float, default=0.25); s.set_defaults(f=cmd_cuts)
-    s = sp.add_parser("flashes"); s.add_argument("video"); s.add_argument("--th", type=float, default=10); s.set_defaults(f=cmd_flashes)
     s = sp.add_parser("silences"); s.add_argument("video"); s.add_argument("--db", type=float, default=-35); s.add_argument("--min", type=float, default=0.35); s.set_defaults(f=cmd_silences)
+    s = sp.add_parser("transcribe"); s.add_argument("video"); s.add_argument("out"); s.add_argument("--model", default="small.en"); s.add_argument("--vad", action="store_true"); s.set_defaults(f=cmd_transcribe)
     s = sp.add_parser("loud"); s.add_argument("video"); s.add_argument("--win", type=float, default=0.1); s.set_defaults(f=cmd_loud)
-    s = sp.add_parser("transcribe"); s.add_argument("video"); s.add_argument("out"); s.add_argument("--model", default="small.en"); s.set_defaults(f=cmd_transcribe)
-    s = sp.add_parser("identify"); s.add_argument("video"); s.add_argument("--step", type=float, default=8); s.set_defaults(f=cmd_identify)
     a = p.parse_args(); a.f(a)
 
 

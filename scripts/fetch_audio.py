@@ -20,24 +20,24 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import settings
+
 API_URL = "https://api.openverse.org/v1/audio/"
 ALLOWED_LICENSES = {"cc0", "pdm", "by"}
 MAX_DOWNLOAD_BYTES = 250 * 1024 * 1024
-USER_AGENT = "Codex-CapCut-Audio-Fetcher/1.0 (local licensed asset preparation)"
+USER_AGENT = "capcut-agent-audio-fetcher/2.0 (local licensed asset preparation)"
 
 
-def find_tool(env_name: str, name: str, sibling: str | None = None) -> str:
-    configured = os.environ.get(env_name)
-    if configured and Path(configured).is_file():
-        return configured
+def find_tool(env_name: str, name: str, configured: str) -> str:
+    """environment variable, then ffmpeg_dir from settings.py, then PATH"""
+    for c in (os.environ.get(env_name), configured):
+        if c and Path(c).is_file():
+            return c
     located = shutil.which(name)
     if located:
         return located
-    if sibling:
-        known = Path(r"C:\Users\hc\.faceless-shorts\tools\ffmpeg\bin") / sibling
-        if known.is_file():
-            return str(known)
-    raise FileNotFoundError(f"{name} is required but was not found on PATH or at the configured path")
+    raise FileNotFoundError(f"{name} is required: put it on PATH or set ffmpeg_dir in config.json")
 
 
 def safe_slug(value: str, limit: int = 72) -> str:
@@ -246,8 +246,8 @@ def main() -> int:
     if not 1 <= args.candidates <= 20:
         parser.error("--candidates must be between 1 and 20")
     try:
-        ffmpeg = find_tool("FFMPEG_PATH", "ffmpeg", "ffmpeg.exe")
-        ffprobe = find_tool("FFPROBE_PATH", "ffprobe", "ffprobe.exe")
+        ffmpeg = find_tool("FFMPEG_PATH", "ffmpeg", settings.FF)
+        ffprobe = find_tool("FFPROBE_PATH", "ffprobe", settings.FFPROBE)
     except FileNotFoundError as exc:
         print(str(exc), file=sys.stderr)
         return 2
