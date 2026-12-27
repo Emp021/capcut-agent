@@ -12,7 +12,7 @@ import numpy as np
 import ddcore as d
 
 SR, SM = 8000, 4000
-NOISY = ("riser", "rising", "woosh", "swoosh", "rizz", "glitch", "signal")       # noise-like: false hits below 0.55 (user review)
+NOISY = ("riser", "rising", "woosh", "swoosh", "rizz", "glitch", "signal", "oof voice")       # noise-like or very short: false hits below 0.55 (user review; "oof" 0.44 on a ping)
 
 
 def best_lag(x, s, at, reach):

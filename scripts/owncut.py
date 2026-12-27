@@ -126,6 +126,28 @@ def choose(text, L, raws):
     return out
 
 
+WEAK = {"so", "and", "but", "then", "also", "because", "cause", "however", "anyway", "or", "um", "uh", "well", "basically"}
+WHO = {"he", "she", "they", "him", "her", "them", "his", "their", "it", "he's", "she's", "they're", "it's"}
+
+
+def opening(H, cuts):
+    """what makes the first spoken sentence weak for somebody who sees this Short with no idea what came before"""
+    if not H: return []
+    bare = lambda w: re.sub(r"[^a-z']", "", w["w"].lower().replace("\u2019", "'")); ends = [c["end"] for c in cuts]; S = [H[0]]
+    for a, b in zip(H, H[1:]):                            # one sentence: to its full stop, a pause, or the cut to another moment
+        if re.search(r"[.?!]$", a["w"]) or b["s"] - a["e"] > .45 or any(a["s"] < t <= b["s"] + .02 for t in ends): break
+        S.append(b)
+    import ytwords
+    out, said, long = [], " ".join(w["w"] for w in S), S[-1]["e"] - S[0]["s"]; known = {x.lower() for x in re.findall(r"\b[A-Z][a-z]+", ytwords.vocabulary() or "")}; named = lambda i, x: bare(x) in known or i and x["w"][:1].isupper() and bare(x) not in ("i", "i'm", "i'll", "i've", "i'd")
+    if bare(S[0]) in WEAK: out.append(f"opening: starts with \"{S[0]['w']}\", as if something came before: start one word later or on another line")
+    for i, w in enumerate(S):
+        if bare(w) in WHO:
+            if not any(named(k, x) for k, x in enumerate(S[:i])) and not said.rstrip().endswith("?"): out.append(f"opening: \"{said[:60]}\": who or what is \"{w['w'].strip('.,!?')}\"? Fine only if the picture shows it at that second")
+            break
+    if long > 4 or len(S) > 12: out.append(f"opening: the first sentence lasts {long:.1f} s, {len(S)} words; a stranger should get it within 4 s and 12 words")
+    return out
+
+
 def cut(J, text, final=False):
     W = J / "work"; P = json.loads((W / "raw/lines.json").read_text(encoding="utf-8")); L, raws = P["lines"], P["raws"]; E = [loudness(r) for r in raws]; part = []
     for r, a, b, i in choose(text, L, raws):
@@ -159,6 +181,7 @@ def cut(J, text, final=False):
     if T < 15: say.append(f"only {T:.0f} s")
     if H and H[0]["s"] > .8: say.append(f"first word at {H[0]['s']:.1f} s, it should come within 0.8 s (or open on something to see)")
     if H and T - H[-1]["e"] > 1.2: say.append(f"{T - H[-1]['e']:.1f} s after the last word: keep only a reaction")
+    say += opening(H, C)
     gaps = [(a["e"], b["s"] - a["e"]) for a, b in zip(H, H[1:]) if b["s"] - a["e"] > .8]
     if len(gaps) > 4: say.append(f"{len(gaps)} pauses over 0.8 s: " + ", ".join(f"{g:.1f} s at {t:.1f}" for t, g in gaps))
     [say.append(f"piece at {c['start']:.1f} lasts only {c['end'] - c['start']:.2f} s") for c in C if c["end"] - c["start"] < .45]

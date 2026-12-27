@@ -1,4 +1,5 @@
 """moments.py <stream URL or id> [--top N] [--redo] : where are this stream's best clips?  -> <jobs>/_streams/<id>/IDEAS.md
+moments.py <stream> --read 1:53:30 1:55:40 : every word between two times, with seconds, to plan a cut (saved captions, asks YouTube nothing)
 Looks at what the viewers did, not at what we guess:
   replays   YouTube's "most replayed" curve (100 steps, so 2-4 minutes each); a brand-new stream may not have one yet
   reactions laughter / screaming / gasps in the captions and shouted lines, exact to the second
@@ -132,6 +133,22 @@ def ideas(url, top=None, redo=False, chat=True):
     (D / "IDEAS.md").write_text("\n".join(out), encoding="utf-8"); (D / "ideas.json").write_text(json.dumps([{k: x for k, x in r.items() if k != "near"} for r in rows]), encoding="utf-8"); return D / "IDEAS.md", rows, time.time() - t0
 
 
+def secs(t): return sum(float(x) * 60 ** i for i, x in enumerate(reversed(t.split(":"))))
+
+
+def read(url, a, b, pause=.9):
+    """the words between two times, a new line at every change of speaker or pause; the pause is shown because something may be SEEN there"""
+    D = d.JOBS / "_streams" / vid(url); D.mkdir(parents=True, exist_ok=True); I, W = get(vid(url), D); line, start, last, out = [], None, None, []
+    for t, w in [x for x in W if secs(a) <= x[0] <= secs(b)]:
+        if line and (w.startswith(">>") or t - last > pause): out.append((start, " ".join(line), t - last)); line = []
+        if not line: start = t
+        line.append(shown(w) if any(l == "stop" for l, _ in scan(w)) else w); last = t
+    if line: out.append((start, " ".join(line), 0))
+    return [f"{hms(s)}.{int(s % 1 * 10)}  {x}" + (f"   [{g:.1f} s nothing said]" if g > 2 else "") for s, x, g in out]
+
+
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("stream"); ap.add_argument("--top", type=int); ap.add_argument("--redo", action="store_true"); ap.add_argument("--no-chat", action="store_true"); a = ap.parse_args(); f, rows, s = ideas(a.stream, a.top, a.redo, not a.no_chat)
+    ap = argparse.ArgumentParser(); ap.add_argument("stream"); ap.add_argument("--top", type=int); ap.add_argument("--redo", action="store_true"); ap.add_argument("--no-chat", action="store_true"); ap.add_argument("--read", nargs=2, metavar=("FROM", "TO")); a = ap.parse_args()
+    if a.read: print("\n".join(read(a.stream, *a.read))); sys.exit()
+    f, rows, s = ideas(a.stream, a.top, a.redo, not a.no_chat)
     print(f"{f}  ({s:.0f} s)"); [print(f"  {hms(r['t'])}  score {r['score']:.2f}  replays {r['heat'] if r['heat'] is None else round(r['heat'], 2)}  reactions {r['react']:.2f}  chat {r['chat']}/{r['fun']}") for r in rows]

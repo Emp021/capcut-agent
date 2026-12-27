@@ -90,7 +90,7 @@ Restart your agent and say:
 
 Or without any reference:
 
-> Find the five best clips in this stream: (link). Then make a Short from the best one and open on the payoff.
+> Find the best clip in this stream: (link). Then make a Short from it and open on the payoff.
 
 1. The agent downloads the footage, analyses it and shows you a preview (side by side with the reference if there is one).
 2. You close CapCut; the agent saves.

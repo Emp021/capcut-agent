@@ -22,6 +22,9 @@ backup before every save.
 - **Knows what a sound is.** Game noise, a note of the music or a real effect; unknown effects are kept until you name them.
 - **Upload check and results.** Is this the right export, is the bitrate high enough, and afterwards: what held a Short back?
 
+**New in 3.1:** it picks one best clip like an editor, with the cut written out first, instead of listing five. It also warns when the first
+sentence is weak.
+
 Full list and how to update: **[CHANGELOG.md](CHANGELOG.md)**. New here? Start with **[SETUP.md](SETUP.md)**.
 
 ### Before and after
@@ -118,7 +121,7 @@ It finds the moments (or takes yours), writes every spoken line into a numbered 
 its own headline, captions, labels, flashes, sounds and music. You see a preview before anything touches your project.
 
 ```
-"Find the five best clips in this stream: <stream URL>."
+"Find the best clip in this stream: <stream URL>."
 "Make a Short from this stream: <stream URL> from 2:21:40 to 2:22:50. Open on the payoff."
 ```
 

@@ -26,7 +26,7 @@ LABEL_Y = dict(annotation=mine("annotation.y", -0.435), sfx_label=mine("sfx_labe
 HEADLINE_Y = mine("headline.y", 0.2919)                                    # user, 2026-12-26
 WHITE, RED, ORANGE, GREEN, YELLOW = "#ffffff", "#ff0000", "#ff8c00", "#00ff00", "#ffff00"
 
-START_VOLUME = (("vine", .38), ("suspense", .35), ("typing", 1.33), ("pop", .40), ("ping", .40), ("bonk", 1.0), ("bamboo", 1.0), ("correct", 1.0), ("teleport", .50), ("leave", .70), ("shutter", 1.0), ("click", 1.0))      # until mystyle.py has learned one
+START_VOLUME = (("vine", .38), ("suspense", .35), ("typing", 1.33), ("pop", .40), ("ping", .40), ("bonk", 1.0), ("bamboo", 1.0), ("correct", 1.0), ("teleport", .50), ("leave", .70), ("shutter", 1.0), ("click", 1.0), ("crickets", .62), ("record scratch", .37), ("sad violin", .25), ("breaking glass", .75), ("huh voice", .45), ("crowd ooh", .30), ("wow voice", .36), ("oof voice", .52), ("oh no voice", .45), ("metal clang", 1.0), ("air horn", .32), ("piano hit", .46))      # until mystyle.py has learned one
 
 
 class Kit:

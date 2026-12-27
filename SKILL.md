@@ -71,8 +71,15 @@ Ask the target format first if it isn't obvious. Same hard rules. For a stream o
 1. **Find the moment** (skip if the user gives start and end): `scripts/moments.py "<stream link>"` writes `<jobs_dir>/_streams/<id>/IDEAS.md`: 30 places with
    words, chat and risky words, from YouTube's most-replayed curve (appears some days after a stream), laughter and shouting in the captions, and chat.
    **Read all 30**: the order is only a guide. On 12 clips that really became Shorts the 30 places held 11 (10 on a fresh stream without the curve; chance 4).
-   Offer five: start-end time, what happens, the line or picture that opens it, a title, what is risky. Laughter may belong to a video the streamer is
-   watching: no clip, and other people's material on screen is a claim risk. `streams.py` looks for new streams on the `channel` in the settings.
+   Laughter may belong to a video the streamer is watching: no clip, and other people's material on screen is a claim risk. `streams.py` looks for new streams on the `channel` in the settings.
+   **Then pick ONE best clip, as an editor would, not as a clip picker** (which takes the loudest minute and cuts it out in one piece):
+   - Shortlist three to five by reading: someone who wants something, a turn a stranger understands, something to SEE, a last line or reaction that ends
+     it. Two places can be parts of one story. Laughter alone, thank-yous and tours are no clips.
+   - Write the finished Short on paper for each, from the exact words: `moments.py "<stream link>" --read 1:53:30 1:57:20` (go two minutes before and
+     after). Lines in playing order with their times: a hook of about 2 s, set-up, turn, end, 20-40 s in all. What cannot be written like this is dropped.
+   - The hook's first sentence: no "so / and / but" at the start, no "he" or "it" nobody can place, over within 4 s and 12 words.
+   - Offer the winner with its paper cut, one spare, and what is risky. Nothing good enough: say so, never fill up a list. Say that you read the words
+     and have not seen the picture yet.
 2. **Analyse:** `job.py "<title>" --stream URL --start T --end T` (no `--ref`; or put `raw_1.mp4` in the job folder). It writes `work/PLAN.md`: every spoken
    line with a number, pauses, loud spots, risky words. Take 60-120 s of footage: the set-up counts.
 3. **Read the plan like a script:** who wants what, what goes wrong, how they react. Look at the frames wherever it says LOUD without words.
@@ -149,7 +156,7 @@ One reviewed channel's look, held in `kit.py` and `styles/style_bank.json`. Use 
 | `kit.py`, `capdraft.py` | the style as functions; the CapCut file writer |
 | `preview.py`, `verify_saved.py` | side-by-side video; strict check. Both take a draft file or the word `project` |
 | `learn.py`, `mystyle.py` | what the user changed; the newest style for the next build |
-| `moments.py`, `streams.py` | best places of a stream; is there a new stream? |
+| `moments.py`, `streams.py` | best places of a stream (`--read FROM TO`: every word between two times); is there a new stream? |
 | `owncut.py`, `selfcheck.py` | our own cut: numbered lines, cut map; strict check without a reference |
 | `risk.py` | slurs and risky words; the gate before saving |
 | `compound.py` | webcam + gameplay as one compound clip |

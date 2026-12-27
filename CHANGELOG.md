@@ -1,5 +1,20 @@
 # Changelog
 
+## Version 3.1 (27 December 2026)
+
+Picks clips like an editor, and warns about a weak first sentence. Nothing to change in your settings.
+
+- **One best clip instead of five ideas.** The agent reads all 30 places, writes the finished Short on paper for the best few, and offers one winner
+  and one spare. If nothing is good enough, it says so.
+- **`moments.py <stream> --read FROM TO`** prints every word between two times, with seconds and pauses, from the captions already on your disk.
+- **`owncut.py` checks the opening:** a first word like "so" or "and", a "he" or "it" nobody can place, a first sentence over 4 seconds or 12 words.
+  12 of 12 test sentences judged right, no false warning on 5 finished Shorts. The idea comes from
+  [claude-shorts](https://github.com/AgriciDaniel/claude-shorts) and [cutroom](https://github.com/kvrancic/cutroom); the code is our own.
+- **Starting volumes for twelve more effects** (crickets, record scratch, sad violin ...), used when a library file has that name. The sounds
+  themselves are not included.
+
+**Updating from 3.0:** replace the skill folder. Your settings and learned style stay.
+
 ## Version 3.0 (27 December 2026)
 
 The skill no longer needs a finished edit to copy: it finds moments in a stream, makes its own cut and opens on the payoff. Pictures:
