@@ -1,6 +1,6 @@
 ---
 name: capcut-agent
-description: Lets a coding agent edit videos in the user's own CapCut desktop project (CapCut 9.x, Windows) by writing CapCut's draft files directly, with zero mouse/keyboard control. Three ways - (1) mimic an edit: given a finished edited video and its raw footage, rebuild that edit (cuts, captions, text overlays, flashes, zooms, music and SFX) and check it against the original; (2) edit on its own: given only raw footage, choose the moment, cuts, text, sound and music itself; (3) learn: read the user's corrections in CapCut and keep their styles. Use for any CapCut edit, matching an edit from a reference, editing raw footage alone, a caption/audio fix, or learning from the user's changes.
+description: Lets a coding agent edit videos in the user's own CapCut desktop project (CapCut 9.x, Windows) by writing CapCut's draft files directly, with zero mouse/keyboard control. Three ways - (1) mimic an edit: given a finished edited video and its raw footage, rebuild that edit (cuts, captions, text overlays, flashes, zooms, music and SFX) and check it against the original; (2) our own cut: given only a stream or raw footage, find the best moments, choose the lines, and build a Short that opens on the payoff; (3) learn: read the user's corrections in CapCut and keep their styles. Use for any CapCut edit, matching an edit from a reference, editing raw footage alone, a caption/audio fix, finding clips in a stream, or learning from the user's changes.
 ---
 
 # capcut-agent
@@ -13,7 +13,7 @@ user opens CapCut afterwards to review, tweak and export. Everything else runs l
 | The user gives | Mode | Section |
 |---|---|---|
 | a finished edited video (link or file) + its raw footage | **Mimic an edit** | Workflow A |
-| only raw footage | **Edit on its own** (experimental) | Workflow B |
+| only raw footage or a stream | **Our own cut** | Workflow B |
 | their corrections in CapCut | **Learn** | happens by itself in step 6; details in "Learning" |
 
 `SKILL` = the folder this file is in. Run every script with the Python from the settings: `python -X utf8 SKILL/scripts/<script>.py`.
@@ -38,11 +38,14 @@ fails (a login is needed: ask before `--cookies`) or the moment is not in the ra
 
 1. **Analyse, one command:** `scripts/job.py "<title>" --ref URL --stream URL --start T --end T`. With files: put them in the job folder
    as `reference.mp4` and `raw_1.mp4` and leave the links out. It downloads, checks and repairs the files, then finds cuts, words,
-   flashes, songs and effects. Every step has a time limit; run the same command again to resume. Read `work/REPORT.md` and look at
+   flashes, songs, effects and risky words. Every step has a time limit; run the same command again to resume. Read `work/REPORT.md` and look at
    every `work/sheet_*.jpg`.
-2. **Settle the doubts it lists.** `LOOK AT` / `flag`: look at those frames in reference and raw. Words marked `??`: trust the
-   reference's on-screen words, then the meaning. Songs and effects: "sure" goes in; "check" only with a flash, cut or label on that
-   frame; "weak" stays out; an **unexplained loud hit** is reported, never silently dropped. "SHAZAM NOT FINISHED": run again later
+2. **Settle the doubts it lists.** `LOOK AT` / `flag`: look at those frames in reference and raw. `work/captions.txt` holds the caption text ready for
+   `k.captions()`: check it against the pictures. `{Ferris=Farex?}` is a guess from the name memory, `??` a doubtful word: decide each one, the build stops while
+   one is left; trust the reference's on-screen words, then the meaning. Songs and effects: "sure" goes in; "check" only with a flash, cut or label on that
+   frame; "weak" stays out; **unexplained loud hits** are sorted by themselves
+   (from the raw itself, notes of an unknown song, real unknown effects). Only the last get an id (`s007`) in the sound bank: `sfxbank.py find s007 "gift ping"`
+   searches and keeps a file only if it matches, `sfxbank.py page` lets the user listen and name it. "SHAZAM NOT FINISHED": run again later
    before saying there is no music.
 3. **Missing song or effect:** `scripts/fetch_track.py "<title> - <artist>" --added work/added.wav` tries several uploads (also slowed / sped up)
    and keeps only one that really matches. Then `job.py "<title>" --redo sounds`. Nothing matches: use a library song that fits, say so. Openly licensed
@@ -52,7 +55,7 @@ fails (a login is needed: ask before `--cookies`) or the moment is not in the ra
    check. CapCut is not touched.
 5. **Look and fix:** look at preview frames at every cut, label and flash. The strict check wants picture AND sound of every slice right,
    within 1.5 frames. Explain or fix each line under NEEDS A LOOK.
-6. **Save:** CapCut closed, then `build.py --save`. **The old video may still be on the timeline: the user does not clear it, you do, in
+6. **Save:** CapCut closed, then `build.py --save`. Webcam and gameplay arrive as one compound clip, ready for CapCut's own enhance (`--flat`: two open layers). **The old video may still be on the timeline: the user does not clear it, you do, in
    this order:** read their changes to it into `_corrections/LOG.md`, make a checkpoint, remove everything (compound clips too), write the
    new video, read the files back. The build does all of this and stops, with the project untouched, if the changes cannot be read. Wait
    for "checked on disk: ... hold only the new video", then run `scripts/verify_saved.py project <reference> --work <job>/work`.
@@ -62,35 +65,55 @@ fails (a login is needed: ask before `--cookies`) or the moment is not in the ra
 **What kit.py covers:** landscape raw footage turned into a vertical 1080x1920 video with a webcam on top and gameplay below. For another canvas or layout, use the same
 analysis, then build on `capdraft.py` directly (see [build_flagged.py](examples/build_flagged.py)); measure a new layout with `reg.py`.
 
-## Workflow B: edit on its own (raw only, experimental)
-Ask the target format first if it isn't obvious (a vertical Short, a 16:9 video, a length). Same hard rules.
+## Workflow B: our own cut (raw only)
+Ask the target format first if it isn't obvious. Same hard rules. For a stream or long video:
 
-1. **Read the raw:** `media_tools.py transcribe`, `silences`, `loud`, `cuts`, and `sheet` at 2 fps; look at every sheet.
-2. **Find the story:** ONE moment that works without context: a hook in the first 1-2 s, the setup, the escalation, the payoff.
-   Shorts: 20-45 s. Skip moments that need earlier context.
-3. **Cut it:** remove dead air, false starts and off-topic talk; keep whole exchanges, reactions and the punchline. Tighter in the first
-   3 s. End on the reaction, no outro. Result: your own `CUTS` = (timeline_start, timeline_end, raw_offset).
-4. **Write the text:** a short title, captions from the transcript (fix names and numbers from the sheets), labels only where a viewer
-   would miss something.
-5. **Emphasis** (flashes, zooms, effects) only on the big beats, on the stressed word.
-6. **Score it** from the user's library: one bed for the setup, a switch at the turn. Never double music already in the raw.
-7. **Show the plan first** (title, cut list with each line said, labels, flashes, music) and wait for the user's OK. Then build on
-   `capdraft.py` like `examples/build_flagged.py`, and say in the report that every choice was yours, not matched to a reference.
+1. **Find the moment** (skip if the user gives start and end): `scripts/moments.py "<stream link>"` writes `<jobs_dir>/_streams/<id>/IDEAS.md`: 30 places with
+   words, chat and risky words, from YouTube's most-replayed curve (appears some days after a stream), laughter and shouting in the captions, and chat.
+   **Read all 30**: the order is only a guide. On 12 clips that really became Shorts the 30 places held 11 (10 on a fresh stream without the curve; chance 4).
+   Offer five: start-end time, what happens, the line or picture that opens it, a title, what is risky. Laughter may belong to a video the streamer is
+   watching: no clip, and other people's material on screen is a claim risk. `streams.py` looks for new streams on the `channel` in the settings.
+2. **Analyse:** `job.py "<title>" --stream URL --start T --end T` (no `--ref`; or put `raw_1.mp4` in the job folder). It writes `work/PLAN.md`: every spoken
+   line with a number, pauses, loud spots, risky words. Take 60-120 s of footage: the set-up counts.
+3. **Read the plan like a script:** who wants what, what goes wrong, how they react. Look at the frames wherever it says LOUD without words.
+4. **Choose:** `owncut.py cut "<title>" "27-28, 11-13, 16-18, 25-26+1.8, 27, 34-36"`: lines in the order you want, `+1.8` keeps what is seen after a line,
+   `@41-43` takes raw seconds. It takes seconds, so try two or three versions. Cuts fall between words.
+5. **Payoff first:** open on the main moment itself for about 2 seconds (flash + boom on its first frame), then a label that sends the viewer back
+   (*One Minute Earlier*) and the story in order; the moment comes again, whole, in its place. Only if it means nothing without its set-up: open on the conflict.
+6. **Pace** of Shorts that worked: 20-40 s, 5-10 pieces of 2-3 s, first word within 0.8 s, the end right after the last word, at most 2-4 pauses over
+   half a second, and those show something.
+7. `--final` on the version you keep (exact word times, slur check), then `build.py` as in Workflow A: our own headline, labels, sounds, music
+   (example: [build_own_cut.py](examples/build_own_cut.py)). Put flashes and sounds on what is SEEN with `k.on(<raw second>)`. Without a reference
+   `selfcheck.py` runs by itself: holes, words cut in half, picture and sound apart, no music, captions off the voice. It cannot tell whether the story is
+   understood: look at the preview as a stranger would. Show the user the preview before saving.
+
+**Even with a reference** of the same moment, prefer an own cut: a reference shows the style. Follow its cut map slice by slice only when the user asks for a copy.
+YouTube can limit reused clips without a real contribution of one's own.
+
+## Slurs and other risky words
+YouTube leaves slurs out of its captions **without any mark**, so clean captions prove nothing. `risk.py` (runs inside `job.py` and `owncut.py --final`) checks the
+speech and the on-screen chat (Windows OCR, also n1gg3r-style spellings) and finds places where **somebody speaks and nobody wrote a word**. For those it makes
+`work/LISTEN.html`: send it to the user and wait for "fine" or "cut it". `build.py --save` reads every second of the picture once more and refuses to save while
+something is open. `risk.py "<title>" --ok 9.8` opens it, only on the user's word. Tiny chat and words under loud noise can be missed: never promise "clean".
 
 ## Learning
 - `learn.py` compares the timeline you saved last with the one in the project now, compound clips opened, item by item: deleted,
   added, moved, resized, louder or quieter. It runs by itself before the timeline is emptied and writes `<jobs_dir>/_corrections/LOG.md`.
 - A change the user made in two edits is a rule: write it down (in their copy of this file, "The user's own rules").
-- If they restyled a text or flash, run `capdraft.harvest()` before saving: it stores their styles in `~/.capcut-agent/style_bank.json`,
-  which then wins over the starter bank.
+- **`mystyle.py` runs with it:** places, sizes, fonts, colours and animations of all texts, flash strength and length, effect volumes, music loudness and the
+  webcam/gameplay placement of the newest reviewed video become the start of the next one (`_corrections/style.json`, `style_bank.json`). One changed item is an
+  exception and is not learned; most items of a kind must have it. See it: `mystyle.py`; take one back: `mystyle.py --undo headline.y`. "Deleted in 2 videos
+  in a row": leave it out or say why it is there. So leave out `y`, `alpha`, `dur` and volumes in a build unless this one video needs something else.
+- `names.py` remembers names the recognition gets wrong, from the captions the user approved.
 - If the user already emptied the timeline, their changes cannot be read. Offer to compare an export instead:
   `findcuts.py <export> <raw> --out <folder>`. Volumes cannot be read back from an export.
 
 ## Building blocks
 - **Every pattern comes from `styles/`, never from a clip on the timeline.** Copying the user's compound clip once put the whole old video
   inside every new clip, and the timeline opened black.
-- **Punch-ins and slow zooms** are measured in the reference and pre-rendered as a clip that follows them.
-- **Not confirmed in CapCut:** keyframes (`Draft.zoom_keys()` is experimental), crop, masks, filters. Use one only as a test the user
+- **Punch-ins and slow zooms** are measured in the reference and pre-rendered as a clip that follows them; setting `"zooms": false` leaves them out.
+- **Fix a video the user already touched** with `Draft()`, change only that, `save(revision=True)`; never rebuild it.
+- **Does not work in CapCut:** keyframes written by us (tested). **Not confirmed:** crop, masks, filters. Use one only as a test the user
   knows about, with the pre-rendered version ready. Black-and-white or tinted parts: pre-render a copy with ffmpeg.
 - Fonts and animations in the starter bank come from CapCut's own effect cache. If one is missing on this PC, have the user apply it once
   in CapCut, then run `harvest()`.
@@ -100,14 +123,14 @@ Ask the target format first if it isn't obvious (a vertical Short, a 16:9 video,
 One reviewed channel's look, held in `kit.py` and `styles/style_bank.json`. Use it, adapt it, or replace it with the user's own.
 - **Picture:** 1080x1920, 30 fps, webcam on top (~38 %), gameplay below. Webcam layer scale 4.25, x 3.2472, y -0.3458, carries the sound;
   gameplay layer scale 2.15, x 0, y -0.3182, volume 0 (for a raw with the webcam in the top left corner).
-- **Headline**, whole video, on the seam: Title Case, one or two keywords in red, yellow or orange, ends " 💀"; y 0.300-0.308, scale 0.696
+- **Headline**, whole video, on the seam: Title Case, one or two keywords in red, yellow or orange, ends " 💀"; y about 0.31, scale 0.696
   (long titles 0.64, never wrapped).
-- **Captions:** at most 4 words, new caption at punctuation, y -0.701, scale 0.730. Exactly what is said; leave out a line only the
+- **Captions:** at most 3 words, new caption at punctuation, y -0.613, scale 0.718. Exactly what is said; leave out a line only the
   reference's half-visible words support.
-- **Annotation** (*Describes The Moment*, one coloured keyword): Type 1 in, held at least 1.3 s, y -0.26 to -0.36, **a typing sound on the
+- **Annotation** (*Describes The Moment*, one coloured keyword): Type 1 in, held at least 1.3 s, y -0.435, **a typing sound on the
   same frame**. Game commands as the real command. **Event label** (*Leaves Call*): starts on its sound, Fade Out, no flash.
   **Sound label** (*Teleport*, *Bonk*): no animation, same frame as its sound. Never two labels back to back.
-- **Flashes:** red alpha 0.50, 0.367 s, fades out. **Every flash has a sound on the same frame, and no boom or sting without a flash.** On the
+- **Flashes:** alpha 0.40, 0.37-0.40 s, fade out, soft white and coral ones too. **Every flash has a sound on the same frame, and no boom or sting without a flash.** On the
   stressed word. Suspicious beat = suspense sting; fail or punchline = vine-boom; "seems legit" = green + a "correct" chime.
 - **Music** from 0.0 to the end, no silence; where the reference has a gap, let the song run on or use one that fits.
 - **Levels:** `gain` from sounds.json where a song is "sure"; else beds 0.11-0.16, vine-boom 0.38, suspense 0.35, typing 1.33, pop 0.40,
@@ -120,12 +143,18 @@ One reviewed channel's look, held in `kit.py` and `styles/style_bank.json`. Use 
 | `job.py` | everything up to the build in one command; resumes |
 | `fetch_clips.py`, `fetch_track.py`, `fetch_audio.py` | download + check + repair the clips; find the right upload of a song; openly licensed audio |
 | `findcuts.py` | the cut map from sound AND picture, with zooms |
-| `words.py` | exact words on the timeline, heard twice (raw voice and reference) |
+| `words.py`, `ytwords.py`, `names.py` | exact words on the timeline: YouTube's captions checked against our own recognition; names; caption text |
 | `looks.py` | contact sheets and screen flashes |
 | `sounds.py` | takes the raw's own sound out, finds the songs, takes them out, then finds the effects |
 | `kit.py`, `capdraft.py` | the style as functions; the CapCut file writer |
 | `preview.py`, `verify_saved.py` | side-by-side video; strict check. Both take a draft file or the word `project` |
-| `learn.py` | what the user changed |
+| `learn.py`, `mystyle.py` | what the user changed; the newest style for the next build |
+| `moments.py`, `streams.py` | best places of a stream; is there a new stream? |
+| `owncut.py`, `selfcheck.py` | our own cut: numbered lines, cut map; strict check without a reference |
+| `risk.py` | slurs and risky words; the gate before saving |
+| `compound.py` | webcam + gameplay as one compound clip |
+| `sfxbank.py`, `songcheck.py`, `tint.py` | unknown effects; is a song one unbroken bed? which flashes were really added? |
+| `publish.py`, `results.py` | checks an export and prepares the upload text; how the Shorts did and what held them back ([upload.md](references/upload.md)) |
 | `reg.py`, `media_tools.py` | measure a new layout; look at any video |
 | `settings.py`, `ddcore.py` | per-user settings; shared decoding and matching |
 

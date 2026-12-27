@@ -10,9 +10,9 @@ timestamped checkpoint and writes every CapCut 9.x mirror. Refuses to save while
     ...
     d.save()
 """
-import copy, json, os, shutil, subprocess, uuid, datetime
+import copy, json, os, re, shutil, subprocess, uuid, datetime
 from pathlib import Path
-from ddcore import DRAFTS, CHECKPOINTS, FP as FFPROBE, STARTER_BANK, USER_BANK, expand, contract, draft_name
+from ddcore import DRAFTS, CHECKPOINTS, CORRECTIONS, FP as FFPROBE, STARTER_BANK, USER_BANK, expand, contract, draft_name
 
 US = 1_000_000
 
@@ -22,7 +22,9 @@ FPS = 30
 
 def load_bank():
     """the reviewed text and flash styles: the user's own bank when there is one, else the starter bank"""
-    return json.loads(expand((USER_BANK if USER_BANK.exists() else STARTER_BANK).read_text(encoding="utf-8")))
+    bank = json.loads(expand((USER_BANK if USER_BANK.exists() else STARTER_BANK).read_text(encoding="utf-8"))); mine = CORRECTIONS / "style_bank.json"      # looks the user changed in CapCut, copied by mystyle.py
+    if mine.exists(): bank.update(json.loads(expand(mine.read_text(encoding="utf-8"))))
+    return bank
 
 
 # Plain raw-video segment template. 2026-12-16: the timeline's first video segment was the user's COMPOUND clip
@@ -127,7 +129,7 @@ class Draft:
         self.t_ttrack = {**g["track"], "attribute": 0}; self.t_vtrack = {**self.t_vtrack, "attribute": 0}
         self.t_cseg = copy.deepcopy(g["seg"]); self.t_tmpl = copy.deepcopy(mats[g["seg"]["material_id"]][1])
         self.t_text = copy.deepcopy(mats[self.t_tmpl["text_info_resources"][0]["text_material_id"]][1])
-        self.t_anim = copy.deepcopy(mats[g["seg"]["extra_material_refs"][0]][1])
+        self.t_anim = copy.deepcopy(next(m for r in g["seg"]["extra_material_refs"] for k, m in [mats[r]] if k == "material_animations"))
         self._ri = {"video": 0, "text": 14000}
 
     # ---------- helpers ----------
@@ -140,6 +142,7 @@ class Draft:
         print(learn.before_clear(self.dir)); self.cleared = True          # an error here stops the build: changes first, clearing second
         c = self.content; n = sum(len(t["segments"]) for t in c["tracks"]); comp = len(c["materials"].get("drafts") or [])
         c["tracks"] = []; c["duration"] = 0
+        c["canvas_config"] = {"ratio": "9:16", "width": 1080, "height": 1920, "background": None}      # a long-form video before this one was 16:9; make16.py sets 1920x1080 itself after this
         for k, v in c["materials"].items():
             if isinstance(v, list): c["materials"][k] = []
         for k, v in (c.get("keyframes") or {}).items():
@@ -331,21 +334,23 @@ class Draft:
         track["segments"] = segs
 
     def zoom_keys(self, seg, keys, base):
-        """EXPERIMENTAL slow zoom as real keyframes: keys = [(seconds from clip start, zoom)], base = the clip's normal scale.
-        Written from the known draft format; no CapCut-made example exists on this machine, so it is NOT confirmed to open.
-        Do not use it in a delivered edit until the user has opened one test and said it works."""
+        """DO NOT USE: tested in CapCut 9.9, did not work. Slow zoom as real keyframes: keys = [(seconds from clip start, zoom)], base = the clip's normal scale.
+        Written from the known draft format; no CapCut-made example exists on this machine, kept only as a record."""
         def kf(kind, f): return {"id": uid(), "material_id": "", "property_type": kind, "keyframe_list": [
             {"id": uid(), "curveType": "Line", "graphID": "", "left_control": {"x": 0.0, "y": 0.0}, "right_control": {"x": 0.0, "y": 0.0},
              "string_value": "", "time_offset": us(t), "values": [f(z)]} for t, z in keys]}
         seg["common_keyframes"] = [kf("KFTypeScaleX", lambda z: base * z), kf("KFTypeScaleY", lambda z: base * z)]
 
     # ---------- save ----------
-    def check(self):
+    def check(self, revision=False):
         c = self.content
-        if c["materials"].get("drafts"): raise RuntimeError("build contains compound 'drafts' materials - old edit would be nested in the new clips")
+        if c["materials"].get("drafts") and not revision and [m["id"] for m in c["materials"]["drafts"]] != [getattr(self, "compound", None)]: raise RuntimeError("build contains compound 'drafts' materials - old edit would be nested in the new clips")
+        drafts = {m["id"] for m in c["materials"].get("drafts") or []}; shell = {s["material_id"] for t in c["tracks"] for s in t["segments"] if drafts & set(s.get("extra_material_refs", []))}      # a compound's own "video" has no file
         for kind in ("videos", "audios"):
-            for m in c["materials"].get(kind, []):
-                if not m.get("path") or not Path(m["path"]).exists(): raise RuntimeError(f"{kind} material without a real file: {m.get('path')!r}")
+            for m in c["materials"].get(kind, []) + [m for x in c["materials"].get("drafts") or [] for m in x["draft"]["materials"].get(kind, []) if not revision]:
+                if m["id"] in shell: continue
+                f = re.sub(r"^##_draftpath_placeholder_[^#]*_##", lambda _: self.dir.as_posix(), m.get("path") or "").replace("\\", "/")
+                if not f or not Path(f).exists(): raise RuntimeError(f"{kind} material without a real file: {m.get('path')!r}")
         c["duration"] = max([s["target_timerange"]["start"] + s["target_timerange"]["duration"] for t in c["tracks"] for s in t["segments"]] or [0])
         if c["duration"] > 40 * US: print(f"NOTE: {c['duration'] / US:.1f} s long. Edits up to 40 s did clearly better on the channel these rules come from (small sample). A hint, not a rule.")
         return c
@@ -354,24 +359,26 @@ class Draft:
         """the build as a file for preview.py / verify_saved.py; CapCut's project is not touched"""
         Path(path).write_text(json.dumps(self.check(), ensure_ascii=False, separators=(",", ":")), encoding="utf-8"); return str(path)
 
-    def leftovers(self, old, files, body):
+    def leftovers(self, old, files, body, revision=False):
         """reads every written file back: exactly the new video, nothing of the old one, no compound, no missing clip"""
         ids = lambda c: {s["id"] for t in c["tracks"] for s in t["segments"]} | {t["id"] for t in c["tracks"]} | {m["id"] for a in c["materials"].values() if isinstance(a, list) for m in a if isinstance(m, dict) and "id" in m}
         gone = ids(old); same = gone == ids(json.loads(body))             # same = this very build saved twice
         for f in files:
             t = f.read_text(encoding="utf-8"); c = json.loads(t); have = {m["id"] for a in c["materials"].values() if isinstance(a, list) for m in a if isinstance(m, dict) and "id" in m}
-            bad = [f"{len(gone & ids(c))} pieces of the previous video"] if gone & ids(c) and not same else []
+            bad = [f"{len(gone & ids(c))} pieces of the previous video"] if gone & ids(c) and not same and not revision else []
             if t != body: bad.append("not what was written")
-            if c["materials"].get("drafts"): bad.append("a compound clip")
+            if [m["id"] for m in c["materials"].get("drafts") or []] != [i for i in [getattr(self, "compound", None)] if i] and not revision: bad.append("a compound clip")
             if any(s["material_id"] not in have or any(r not in have for r in s.get("extra_material_refs", [])) for q in c["tracks"] for s in q["segments"]): bad.append("clips without their material")
             if bad: raise RuntimeError(f"{f.name}: {', '.join(bad)} - do NOT open CapCut, restore the newest checkpoint")
-        print(f"checked on disk: {len(files)} timeline files hold only the new video")
+        print(f"checked on disk: {len(files)} timeline files hold " + ("the revised video" if revision else "only the new video"))
 
-    def save(self, force=False):
+    def save(self, force=False, revision=False):
+        """revision=True: the SAME video with fixes. Load the Draft, change what is on the timeline, do not clear_tracks():
+        the user's own changes and compound clips stay. Never use it to put a new video on top of an old one."""
         if capcut_running() and not force: raise RuntimeError("CapCut is running - close it before saving")
         if (self.dir / ".locked").exists() and not force: raise RuntimeError("draft is locked (open in CapCut)")
-        c = self.check()
-        if not getattr(self, "cleared", False): raise RuntimeError("call clear_tracks() first: the previous video would stay on the timeline")
+        c = self.check(revision)
+        if not revision and not getattr(self, "cleared", False): raise RuntimeError("call clear_tracks() first: the previous video would stay on the timeline")
         import learn
         print(learn.before_clear(self.dir))                               # again, on what is on disk NOW: the user may have edited since the build started
         old = json.loads(self.path.read_text(encoding="utf-8")); targets = [self.path, self.dir / "template-2.tmp"]
@@ -387,6 +394,7 @@ class Draft:
             if f.exists():
                 dst = ck / f.relative_to(self.dir); dst.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(f, dst)
         body = json.dumps(c, ensure_ascii=False, separators=(",", ":"))
+        if getattr(self, "compound", None): import compound; compound.files(self)      # the clip's own folder first, then the timeline that points at it
         ck.mkdir(parents=True, exist_ok=True); (ck / "built.json").write_text(body, encoding="utf-8")
         (CHECKPOINTS / self.name / "last_built.json").write_text(json.dumps({"built": str(ck / "built.json"), "at": ck.name}), encoding="utf-8")   # learn.py compares against this
         written = []
@@ -397,6 +405,6 @@ class Draft:
             mj = json.loads(meta.read_text(encoding="utf-8")); mj["tm_duration"] = c["duration"]
             tmp = meta.with_name(meta.name + ".tmp_cc"); tmp.write_text(json.dumps(mj, ensure_ascii=False), encoding="utf-8"); os.replace(tmp, meta)
         except Exception: pass
-        self.leftovers(old, [self.dir / w for w in written], body)
+        self.leftovers(old, [self.dir / w for w in written], body, revision)
         return {"saved": self.name, "duration_s": c["duration"] / US, "written": written, "checkpoint": str(ck),
                 "tracks": [(t["name"], t["type"], len(t["segments"])) for t in c["tracks"]]}

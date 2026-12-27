@@ -228,6 +228,9 @@ def main():
     print("EFFECTS"); [print(f"  {e['at']:7.3f}  r {e['r']:.2f}  gain {e['gain']:.2f}  src {e['src']:.3f}  {e['verdict']:5s}  {e['file'][:60]}") for e in effects if e["verdict"] not in ("weak", "stream")]
     print("  already in the stream (do not add):", ", ".join(f"{e['at']:.2f} {e['file'][:20]}" for e in effects if e["verdict"] == "stream") or "none")
     print("  weak (ignore unless a flash or label sits there):", ", ".join(f"{e['at']:.2f} {e['file'][:16]}" for e in effects if e["verdict"] == "weak") or "none"); print("UNEXPLAINED loud hits:", unk or "none")
+    try:
+        import sfxbank; sfxbank.say(sfxbank.scan(W))
+    except Exception as e: print(f"  sound bank skipped ({type(e).__name__}: {e})")
 
 
 if __name__ == "__main__": main()

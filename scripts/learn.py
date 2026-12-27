@@ -10,9 +10,9 @@ import ddcore as d
 SKIP = ("track", "kind", "nested")
 
 
-def timeline(c, at0=0.0, src0=0.0, end=1e9, nested=False):
+def timeline(c, at0=0.0, src0=0.0, end=1e9, nested=False, outer=None):
     """flat list of everything on a timeline, compound clips opened, times in seconds on the outer clock"""
-    by = {m["id"]: (k, m) for k, a in c["materials"].items() if isinstance(a, list) for m in a if isinstance(m, dict) and "id" in m}; out = []
+    by = {m["id"]: (k, m) for k, a in c["materials"].items() if isinstance(a, list) for m in a if isinstance(m, dict) and "id" in m}; out = []; by = {**(outer or {}), **by}      # a compound inside a compound: its content is listed one level up
     for ti, t in enumerate(c["tracks"]):
         for s in t["segments"]:
             k, m = by.get(s["material_id"], ("?", {})); r = s["target_timerange"]; src = s.get("source_timerange") or {}; refs = [by[x] for x in s.get("extra_material_refs", []) if x in by]
@@ -22,8 +22,8 @@ def timeline(c, at0=0.0, src0=0.0, end=1e9, nested=False):
                 if n <= 0: continue
             else: lead = 0.0
             if sub and sub.get("draft"): 
-                cl = s.get("clip") or {}; o = cl.get("scale", {}).get("x", 1); ox, oy = cl.get("transform", {}).get("x", 0), cl.get("transform", {}).get("y", 0); inner = timeline(sub["draft"], a - src0 + at0, src.get("start", 0) / 1e6, n, True)
-                for z in inner: z.update(volume=round(z["volume"] * s.get("volume", 1), 3), scale=round(z["scale"] * o, 4), x=round(z["x"] * o + ox, 4), y=round(z["y"] * o + oy, 4), alpha=round(z["alpha"] * cl.get("alpha", 1), 2), visible=z["visible"] and s.get("visible", True))
+                cl = s.get("clip") or {}; o = cl.get("scale", {}).get("x", 1); ox, oy = cl.get("transform", {}).get("x", 0), cl.get("transform", {}).get("y", 0); inner = timeline(sub["draft"], a - src0 + at0, src.get("start", 0) / 1e6, n, True, by)
+                for z in inner: z.update(order=ti + z["order"] / 100, volume=round(z["volume"] * s.get("volume", 1), 3), scale=round(z["scale"] * o, 4), x=round(z["x"] * o + ox, 4), y=round(z["y"] * o + oy, 4), alpha=round(z["alpha"] * cl.get("alpha", 1), 2), visible=z["visible"] and s.get("visible", True))
                 out += inner; continue
             text, colors = None, None
             if k == "text_templates": text = json.loads(by[m["text_info_resources"][0]["text_material_id"]][1]["content"])["text"]
@@ -39,6 +39,11 @@ def timeline(c, at0=0.0, src0=0.0, end=1e9, nested=False):
     return out
 
 
+def curve(keys):
+    """keyframes as plain values: CapCut rewrites their ids and order when it saves, that is not a change"""
+    return sorted((k.get("property_type", ""), [(round(q["time_offset"] / 1e6, 2), [round(v, 3) for v in q.get("values", [])]) for q in k.get("keyframe_list", [])]) for k in keys)
+
+
 def diff(built, reviewed):
     A, B = timeline(built), timeline(reviewed); used, out, same = set(), [], 0
     word = lambda z: f"[{z['track']}] {z['at']:.2f}-{z['at'] + z['dur']:.2f} \"{z['item'][:44]}\""
@@ -51,7 +56,7 @@ def diff(built, reviewed):
         b = B[mate[i]]; ch = []
         for k in a:
             if k in SKIP + ("order", "path", "crop"): continue
-            u, v = a[k], b[k]
+            u, v = (curve(a[k]), curve(b[k])) if k == "keyframes" else (a[k], b[k])
             if u == v or (isinstance(u, float) and isinstance(v, float) and abs(u - v) < (.0021 if k in ("at", "dur", "src") else .003)): continue
             ch.append(f"{k}: {len(u)} -> {len(v)}" if k == "keyframes" else f"{k}: {u} -> {v}")
         if ch: out.append("CHANGED " + word(a) + "  " + "; ".join(ch))
@@ -75,7 +80,14 @@ def before_clear(folder, built=None):
     head = next((z["item"] for z in timeline(was) if z["track"] == "Headline"), folder.name); stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S"); keep = C / stamp; keep.mkdir()
     shutil.copy2(built, keep / "built.json"); (keep / "reviewed.json").write_bytes(body)
     txt = f"\n## {head} ({stamp}, id {key})\nkept as built: {same} of {total}{'; base clips wrapped in a compound' if comp else ''}\n" + ("\n".join("- " + x for x in out) or "- nothing changed") + "\n"
-    log.write_text(old + txt, encoding="utf-8"); return f"corrections written to {log}:{txt}"
+    log.write_text(old + txt, encoding="utf-8"); import mystyle
+    try: new = "\n".join(mystyle.update(was, now, head, stamp))
+    except Exception as e: new = f"!! style not updated ({type(e).__name__}: {e}); the changes above are written down, set them by hand"
+    try:
+        import names
+        L = timeline(now); job = next((Path(z["path"]).parent for z in L if z["kind"] == "videos" and not z["photo"] and Path(z["path"]).name.startswith("raw")), None); got = names.learn_from(L, job, job.name) if job else []; new += f"\nnew names learned: {', '.join(got)}" if got else ""
+    except Exception as e: new += f"\n(names not learned: {type(e).__name__}: {e})"
+    return f"corrections written to {log}:{txt}{new}"
 
 
 if __name__ == "__main__":

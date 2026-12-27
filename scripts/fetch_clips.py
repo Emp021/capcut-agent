@@ -1,4 +1,4 @@
-"""fetch_clips.py --ref <short URL> --stream <VOD URL> --start 1:23:45 --end 1:34:10 [--pad 20] [--cookies chrome] [--out <job folder>]
+"""fetch_clips.py [--ref <short URL>] --stream <VOD URL> --start 1:23:45 --end 1:34:10 [--pad 20] [--cookies chrome] [--out <job folder>]
 Downloads the reference Short and the raw stream slice side by side, then CHECKS every file and repairs it if needed.
   fetch_clips.py --check <file> [seconds]    only check one file (expected length optional)
 
@@ -32,7 +32,7 @@ def ytdlp(args, timeout=1500):
         r = subprocess.run([d.PY, "-I", "-m", "yt_dlp", "--ffmpeg-location", str(Path(d.FF).parent), "--no-playlist", "--no-progress", "--socket-timeout", "30", "--retries", "5",
                             "--js-runtimes", "node:" + d.NODE, *args], capture_output=True, text=True, encoding="utf-8", errors="replace", env=ENV, timeout=timeout)
     except subprocess.TimeoutExpired: raise RuntimeError(f"download took longer than {timeout // 60} min")
-    if r.returncode: raise RuntimeError("yt-dlp failed: " + r.stderr[-1500:])
+    if r.returncode: raise RuntimeError(d.youtube_says_stop(r.stderr) or "yt-dlp failed: " + r.stderr[-1500:])
     return r.stdout.strip().splitlines()[-1]
 
 
@@ -83,6 +83,22 @@ def splice_audio(raw, fresh, out):
     Path(out).unlink(missing_ok=True); return None, why
 
 
+def fill_front(raw, out):
+    """the picture starts at the keyframe before the asked second, the sound exactly there: put silence in front, so both start at 0 (2026-12-27).
+    Picture copied; proven by comparing the old sound with the new one at 6 moments."""
+    r = d.run([d.FF, "-v", "error", "-y", "-i", raw, "-map", "0:v", "-map", "0:a", "-c:v", "copy", "-af", "aresample=async=1:first_pts=0", "-c:a", "libopus", "-b:a", "192k", out], 600, True)
+    if r.returncode: return None, "silence in front failed: " + r.stderr[-300:]
+    A, B = d.audio(raw, 8000, 100), d.audio(out, 8000, 100); va, vb = d.probe(raw), d.probe(out); shift = (vb["v_start"] - vb["start"]) - (va["v_start"] - va["start"]); lags = []
+    a = packets(raw, "a"); st = min(a[0], packets(raw, "v")[0])
+    for t in np.linspace(a[0] - st + 1, a[-1] - st - 4, 6):
+        q = A[int(t * 8000):int((t + 2) * 8000)]
+        if d.db(q) < -55: continue
+        s0 = max(0, int((t - .3) * 8000)); c = d.xcorr(B[s0:int((t + 2.3) * 8000)], q); i = int(c.argmax()); lags.append((round(float(c[i]), 3), round(float((s0 + i) / 8000 - t), 4)))
+    sure = [l for r2, l in lags if r2 > .8]
+    if abs(shift) < .02 and len(sure) >= 2 and max(map(abs, sure)) < .02: return out, f"silence put in front of the sound ({a[0] - st:.2f} s), off by at most {max(map(abs, sure)) * 1000:.1f} ms at {len(sure)} moments"
+    Path(out).unlink(missing_ok=True); return None, f"silence in front moved something: picture {shift:+.3f} s, sound {lags}"
+
+
 def get_raw(url, s, e, out, ck):
     sect = ["--download-sections", f"*{s:.2f}-{e:.2f}"]; tpl = f"raw_{int(s)}_{int(e)}"; notes = []
     old = [p for p in out.glob(tpl + "*.*") if p.suffix in (".webm", ".mp4", ".mkv") and "audio" not in p.name]
@@ -94,6 +110,9 @@ def get_raw(url, s, e, out, ck):
         c = check(raw, e - s)
         if c["ok"]: return raw, notes
         notes.append(f"attempt {attempt}: " + "; ".join(c["problems"]))
+        if len(c["problems"]) == 1 and c["problems"][0].startswith("late start") and c["picture"][0] < 1 and c["sound"][0] < 15:
+            fixed, why = fill_front(raw, out / (tpl + "_fixed" + raw.suffix)); notes.append(why)
+            if fixed and check(fixed, e - s)["ok"]: return fixed, notes
         if c["picture"] and c["picture"][1] > e - s - 1.5 and not any("picture has" in x for x in c["problems"]):
             fresh = Path(ytdlp([*ck, "--force-overwrites", "-f", "ba", *sect, "-o", str(out / (tpl + "_audio.%(ext)s")), "--print", "after_move:filepath", url], 600))
             fixed, why = splice_audio(raw, fresh, out / (tpl + "_fixed" + raw.suffix)); notes.append(why)
@@ -105,6 +124,9 @@ def fetch(ref, stream, start, end, pad=20.0, cookies=None, folder=None):
     s0, e0 = secs(start), secs(end)
     if e0 <= s0: raise SystemExit("end must be after start")
     s, e = max(0.0, s0 - pad), e0 + pad; ck = ["--cookies-from-browser", cookies] if cookies else []; t = time.time()
+    if not ref:                                        # an own cut: only the stream part
+        if not folder: raise SystemExit("without --ref the job needs a name: --out <job folder>")
+        out = Path(folder); out.mkdir(parents=True, exist_ok=True); raw, notes = get_raw(stream, s, e, out, ck); return {"folder": str(out), "seconds_taken": round(time.time() - t), "raw": {"path": str(raw), **check(raw, e - s), "stream_start": s, "asked": [s0, e0], "notes": notes}}
     title = ytdlp([*ck, "--print", "%(title)s", ref], 120); out = Path(folder) if folder else d.JOBS / (re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", title).strip(" .") or "job"); out.mkdir(parents=True, exist_ok=True)
 
     def get_ref():
@@ -123,6 +145,6 @@ def fetch(ref, stream, start, end, pad=20.0, cookies=None, folder=None):
 if __name__ == "__main__":
     if "--check" in sys.argv:
         i = sys.argv.index("--check"); print(json.dumps(check(sys.argv[i + 1], float(sys.argv[i + 2]) if len(sys.argv) > i + 2 else None), indent=1)); sys.exit()
-    ap = argparse.ArgumentParser(); ap.add_argument("--ref", required=True); ap.add_argument("--stream", required=True); ap.add_argument("--start", required=True); ap.add_argument("--end", required=True)
+    ap = argparse.ArgumentParser(); ap.add_argument("--ref"); ap.add_argument("--stream", required=True); ap.add_argument("--start", required=True); ap.add_argument("--end", required=True)
     ap.add_argument("--pad", type=float, default=20.0); ap.add_argument("--cookies"); ap.add_argument("--out"); a = ap.parse_args()
     print(json.dumps(fetch(a.ref, a.stream, a.start, a.end, a.pad, a.cookies, a.out), indent=1, ensure_ascii=False))

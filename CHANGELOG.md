@@ -1,5 +1,59 @@
 # Changelog
 
+## Version 3.0 (27 December 2026)
+
+The skill no longer needs a finished edit to copy: it finds moments in a stream, makes its own cut and opens on the payoff. Pictures:
+["Before and after"](README.md#before-and-after).
+
+### New: clips from a stream
+- **`moments.py`** lists 30 places of a stream with their words, from the most-replayed curve, laughter and shouting in the captions, and chat. On
+  12 clips a person had really picked, the list held 11 (10 on a stream too new for the curve; chance would give 4).
+- **`streams.py`** looks for a new stream on the channel you clip and runs `moments.py` on it.
+
+### New: our own cut
+- **`job.py` without `--ref`** writes `work/PLAN.md`: every spoken line numbered, with pauses, loud spots and risky words.
+- **`owncut.py`** turns chosen lines, in any order, into a cut map in seconds. Edges are laid between words.
+- **`selfcheck.py`** checks an edit that has no reference: holes, half words, picture and sound apart, missing music, late captions.
+- **Payoff first** is the standard opening, and `Kit.on(<raw second>)` keeps flashes and sounds on what is seen when the cut changes.
+
+### New: the slur check
+- **`risk.py`** reads speech and on-screen chat, also disguised spellings. YouTube leaves slurs out of its captions without a mark, so it looks for
+  speech nobody wrote down and makes a small page for you to listen to.
+- **Saving is refused** while such a place is open.
+
+### New: your style, by itself
+- **`mystyle.py`** learns places, sizes, fonts, colours, animations, flashes, volumes and the webcam placement from the newest video you reviewed.
+  Single exceptions are not learned; `--undo` takes one back.
+- **`compound.py`**: webcam and gameplay arrive as one compound clip, ready for CapCut's enhance. `--flat` switches it off.
+
+### New: before and after the upload
+- **`publish.py`** finds your export, proves by its sound that it is this Short, checks size, bitrate, black start and the title. It uploads nothing.
+- **`results.py`** follows your Shorts and names what held one back.
+
+### Better
+- **Captions:** YouTube's captions come first, checked against our own recognition, and repeated words no longer go to the wrong copy. Captions
+  starting more than 0.25 s off fell from 27 to 6 of 134. The caption text is written for you, with unsure words and names marked.
+- **`names.py`** remembers player names the recognition gets wrong.
+- **Unknown sounds** are sorted into raw sound, music notes and real effects; real ones are kept in a sound bank until you name them.
+- **A new song in the library** makes the sound step listen again.
+- **The speech model loads from your disk**, without asking its website each time.
+- **A YouTube "confirm you're not a bot"** stops all requests for six hours. The skill never works around it.
+- **Late-starting sound** in a download is repaired.
+- **Slow zooms** after the first cut stood still; fixed. `"zooms": false` leaves zooms out.
+- **A fix on a video you already touched:** `save(revision=True)` keeps your changes and compound clips.
+
+### Updating from version 2
+1. In the skill folder: `git pull`, then `python -m pip install -r requirements.txt`.
+2. Your settings, styles and backups keep working. New optional settings: `channel`, `my_channel`, `exports`, `hashtags`, `credit`, `zooms`.
+3. Old build files work. Two things now differ by themselves: webcam and gameplay are saved as a compound clip, and saving runs the slur check first.
+
+### Known limits
+- No version 3 job has been started from links yet, and nothing has been uploaded with it.
+- The clip finder, the pace rules and the targets in `references/upload.md` come from one gaming channel.
+- The slur check can miss words under loud noise and tiny chat.
+- CapCut's enhance cannot be switched on from outside: click it on the compound clip.
+- The on-screen text is read with Windows' own text recognition.
+
 ## Version 2.0.1 (22 December 2026)
 
 Fixes from reading the whole repository again after the release:

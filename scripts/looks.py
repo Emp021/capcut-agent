@@ -48,6 +48,6 @@ def flashes(ref, W):
 
 
 if __name__ == "__main__":
-    ref, W = sys.argv[1], Path(sys.argv[2]); W.mkdir(parents=True, exist_ok=True)
+    ref, W = sys.argv[1], Path(sys.argv[2])      # with an own cut "ref" is the raw part; W.mkdir(parents=True, exist_ok=True)
     if "--flashes" not in sys.argv: sheets(ref, W)
     if "--sheets" not in sys.argv: flashes(ref, W)

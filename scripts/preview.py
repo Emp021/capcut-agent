@@ -1,4 +1,5 @@
-"""preview.py <draft json | "project"> <reference> <out.mp4> : low-quality video of the edit next to the reference, sound = the edit.
+"""preview.py <draft json | "project"> <reference | none> <out.mp4> : low-quality video of the edit next to the reference, sound = the edit.
+"none" (an own cut): the edit alone, a little larger.
 Drawn from the draft file itself, so it shows what is really in the timeline (compounds opened, muted clips silent, zooms as set).
 Not shown exactly: CapCut fonts, animations and transitions (texts are simple stand-ins at the right time and place).
 """
@@ -83,17 +84,17 @@ def sound_graph(items, first):
 
 
 def main():
-    items = load(sys.argv[1]); ref, out = sys.argv[2], sys.argv[3]; W, H, fps = 360, 640, 15; T = end_of(items)
+    items = load(sys.argv[1]); ref, out = sys.argv[2], sys.argv[3]; own = ref == "none"; W, H, fps = (540, 960, 15) if own else (360, 640, 15); T = end_of(items)
     with tempfile.TemporaryDirectory(prefix="ddprev_") as tmp:
         tmp = Path(tmp); names = []
         for i, (a, b, part) in enumerate(pieces(items, fps)):
             sub = tmp / f"p{i}"; sub.mkdir(); vi, vf, last = picture_graph(part, W, H, fps, 0, True, True, sub, b - a); (sub / "g.txt").write_text(";\n".join(vf + [f"[{last}]format=yuv420p[o]"]), encoding="utf-8")
             r = d.run([d.FF, "-v", "error", "-y", *vi, "-/filter_complex", sub / "g.txt", "-map", "[o]", "-frames:v", round((b - a) * fps), "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", tmp / f"p{i}.mkv"], 600, True); names.append(f"file 'p{i}.mkv'")
             if r.returncode: sys.exit(f"preview failed at {a:.1f}-{b:.1f} s: " + r.stderr[-900:])
-        (tmp / "all.txt").write_text("\n".join(names)); ai, af = sound_graph(items, 2)
+        (tmp / "all.txt").write_text("\n".join(names)); ai, af = sound_graph(items, 1 if own else 2)
         lab = lambda s: f"drawtext=fontfile='{FONT}':text='{s}':fontsize=16:fontcolor=yellow:box=1:boxcolor=black@.7:x=6:y=6"; tc = f"drawtext=fontfile='{FONT}':text='%{{pts\\:hms}}':fontsize=14:fontcolor=yellow:box=1:boxcolor=black@.7:x=w-tw-6:y=6"
-        g = ";\n".join(af + [f"[0:v]fps={fps}:start_time=0,scale={W}:{H},setsar=1,{lab('REFERENCE')}[r]", f"[1:v]setsar=1,{lab('NEW EDIT')},{tc}[m]", "[r][m]hstack=shortest=0,format=yuv420p[o]"]); gf = tmp / "g.txt"; gf.write_text(g, encoding="utf-8")
-        r = d.run([d.FF, "-v", "error", "-y", "-i", ref, "-f", "concat", "-safe", "0", "-i", tmp / "all.txt", *ai, "-/filter_complex", gf, "-map", "[o]", "-map", "[aout]", "-t", f"{T:.3f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "27", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", out], 900, True)
+        g = ";\n".join(af + [f"[0:v]setsar=1,{tc},format=yuv420p[o]"]) if own else ";\n".join(af + [f"[0:v]fps={fps}:start_time=0,scale={W}:{H},setsar=1,{lab('REFERENCE')}[r]", f"[1:v]setsar=1,{lab('NEW EDIT')},{tc}[m]", "[r][m]hstack=shortest=0,format=yuv420p[o]"]); gf = tmp / "g.txt"; gf.write_text(g, encoding="utf-8")
+        r = d.run([d.FF, "-v", "error", "-y", *([] if own else ["-i", ref]), "-f", "concat", "-safe", "0", "-i", tmp / "all.txt", *ai, "-/filter_complex", gf, "-map", "[o]", "-map", "[aout]", "-t", f"{T:.3f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "27", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", out], 900, True)
     if r.returncode: sys.exit("preview failed: " + r.stderr[-900:])
     print(f"preview {out}  {T:.1f} s, {Path(out).stat().st_size / 1e6:.1f} MB")
 

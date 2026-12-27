@@ -5,7 +5,7 @@ first audio sample. audio() pads late audio and fills holes, frames() repeats th
 so sound and picture can never drift apart between tools.
 All paths come from settings.py (~/.capcut-agent/config.json). Run the tools with python -X utf8.
 """
-import ast, json, os, re, subprocess, sys, wave
+import ast, json, os, re, subprocess, sys, time, wave
 from pathlib import Path
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -29,8 +29,20 @@ for s in (sys.stdout, sys.stderr):
 
 def run(cmd, timeout=600, text=False):
     """subprocess.run at below-normal priority with a time limit, so a stuck tool can never hang a job."""
-    return subprocess.run([str(c) for c in cmd], capture_output=True, timeout=timeout, creationflags=getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0),
+    return subprocess.run([str(c) for c in cmd], stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, creationflags=getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0),
                           **(dict(text=True, encoding="utf-8", errors="replace") if text else {}))
+
+
+def youtube_says_stop(text=None):
+    """YouTube answered "confirm you're not a bot" or "too many requests": note it and ask nothing more for 6 hours. Never work around it (no cookies, no other address)
+    without the user's word. With text: is this such an answer? Without: is the pause still on? Returns a sentence or None."""
+    f = JOBS / "_streams" / "pause.json"
+    if text is not None:
+        if not re.search(r"not a bot|HTTP Error 429|Too Many Requests", str(text), re.I): return None
+        f.parent.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps(time.time()))
+    if not f.exists(): return None
+    left = 6 - (time.time() - json.loads(f.read_text())) / 3600
+    return f"YouTube wants a break from this connection (too many questions). No more requests for {left:.1f} hours; delete {f} to try earlier" if left > 0 else None
 
 
 def probe(p):

@@ -15,6 +15,12 @@ to print what the scripts will use.
     node                 CAPCUT_AGENT_NODE       Node.js, used by yt-dlp for YouTube's JS challenge (default: PATH)
     vocabulary           CAPCUT_VOCABULARY       names and special words in your videos, helps the captions (e.g. "Minecraft: elytra, spawner")
     language             CAPCUT_LANGUAGE         spoken language, two letters (default: en)
+    channel              CAPCUT_CHANNEL          link of the channel whose streams you clip (streams.py looks there for new ones)
+    my_channel           CAPCUT_MY_CHANNEL       link of your own channel (results.py reads its public numbers)
+    exports              CAPCUT_EXPORTS          folder CapCut exports to (publish.py finds the finished file there; default: Desktop)
+    hashtags             CAPCUT_HASHTAGS         for the upload text, e.g. "#minecraft #shorts"
+    credit               CAPCUT_CREDIT           first line of the description, e.g. "Clip from NAME's stream"
+    zooms                CAPCUT_ZOOMS            true = follow the reference's punch-ins and slow zooms (default), false = none
 """
 import json, os, shutil, sys
 from pathlib import Path
@@ -31,7 +37,9 @@ def _get(key, env, default):
     return v if v not in (None, "") else default
 
 
-CFG = {"vocabulary": _get("vocabulary", "CAPCUT_VOCABULARY", ""), "language": _get("language", "CAPCUT_LANGUAGE", "en")}
+CFG = {"vocabulary": _get("vocabulary", "CAPCUT_VOCABULARY", ""), "language": _get("language", "CAPCUT_LANGUAGE", "en"),
+       **{k: _get(k, "CAPCUT_" + k.upper(), "") for k in ("channel", "my_channel", "exports", "hashtags", "credit")},
+       "zooms": str(_get("zooms", "CAPCUT_ZOOMS", True)).lower() not in ("false", "0", "no", "off")}
 SKILL = str(Path(__file__).resolve().parent.parent).replace("\\", "/")   # this skill's folder
 _LOCAL = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
 DRAFT = _get("draft_name", "CAPCUT_DRAFT", "")
@@ -81,7 +89,8 @@ if __name__ == "__main__":
         if CONFIG.exists(): print(f"{CONFIG} already exists, not overwritten")
         else:
             CONFIG.write_text(json.dumps({"draft_name": "", "media_library": str(LIBRARY), "jobs_dir": str(JOBS),
-                                          "ffmpeg_dir": "", "python": "", "node": "", "vocabulary": "", "language": "en"}, indent=2), encoding="utf-8")
+                                          "ffmpeg_dir": "", "python": "", "node": "", "vocabulary": "", "language": "en",
+                                          "channel": "", "my_channel": "", "exports": "", "hashtags": "", "credit": "", "zooms": True}, indent=2), encoding="utf-8")
             print(f"wrote {CONFIG} - fill in draft_name and media_library")
     for k in ("DRAFT", "DRAFTS", "LIBRARY", "JOBS", "CHECKPOINTS", "FF", "FFPROBE", "PY", "NODE"):
         print(f"{k:12} {globals()[k]}")

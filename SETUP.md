@@ -12,6 +12,7 @@ Plan on about half an hour. Most of it is downloads.
 | Python | 3.11 | 3.10 or newer. |
 | ffmpeg + ffprobe | 7 or newer | Older versions cannot draw the previews. |
 | Node.js | 20 or newer | Only used by the YouTube downloader. |
+| Windows text recognition | your display language | Part of Windows; reads the on-screen chat for the slur check. |
 | Computer | 4 processor cores | A few GB of free disk space. No graphics card needed. |
 
 Everything runs on your computer. Only the downloads and the song search (Shazam) go online.
@@ -53,7 +54,13 @@ Open `C:\Users\<you>\.capcut-agent\config.json`:
   "media_library": "D:/Editing/library",
   "jobs_dir": "D:/Editing/jobs",
   "vocabulary": "names and special words in your videos",
-  "language": "en"
+  "language": "en",
+  "channel": "https://www.youtube.com/@the-streamer-you-clip",
+  "my_channel": "https://www.youtube.com/@your-channel",
+  "exports": "C:/Users/<you>/Desktop",
+  "hashtags": "#gaming #shorts",
+  "credit": "Clip from the stream of ...",
+  "zooms": true
 }
 ```
 
@@ -61,6 +68,8 @@ Open `C:\Users\<you>\.capcut-agent\config.json`:
 - `media_library`: one folder with your music and sound effects. Put the files directly in it: subfolders are not read.
   Clear file names help, the skill finds files by name.
 - `jobs_dir`: downloaded clips go here. **Keep them:** your CapCut project points at these files.
+- `channel`, `my_channel`, `exports`, `hashtags`, `credit`: optional, for finding new streams and preparing uploads.
+- `zooms`: `false` if you never want punch-ins and slow zooms copied from a reference.
 - Only if they are not on PATH: `ffmpeg_dir`, `python`, `node`.
 
 This file stays on your computer; never share it.
@@ -79,7 +88,11 @@ Restart your agent and say:
 
 > Rebuild this edit in my CapCut project: (link to the edited video). The raw is (link) from 1:02:10 to 1:04:30.
 
-1. The agent downloads both, analyses them and shows you a side-by-side preview.
+Or without any reference:
+
+> Find the five best clips in this stream: (link). Then make a Short from the best one and open on the payoff.
+
+1. The agent downloads the footage, analyses it and shows you a preview (side by side with the reference if there is one).
 2. You close CapCut; the agent saves.
 3. You open CapCut, look, and fix what you don't like. The font and animation names in the starter style must exist in your CapCut: if a
    text looks plain, apply the style you want once, and the agent can learn it.
@@ -95,8 +108,11 @@ Restart your agent and say:
 | "No CapCut draft set" | Fill in `draft_name` (step 4). |
 | The timeline is black or shows the old video | Close CapCut without editing and tell the agent. Every save has a backup in `~/.capcut-agent/checkpoints/`. |
 | "SHAZAM NOT FINISHED" | Shazam limits how often you may ask. Run the job again later; it keeps what it has. |
+| "YouTube wants a break from this connection" | YouTube got too many questions. The skill stops by itself for six hours; wait. It does not work around this. |
+| "NOT SAVED, still open" | The slur check wants you to hear a place: open `work/LISTEN.html` in the job folder and tell the agent "fine" or "cut it". |
+| The compound clip opens empty | Close CapCut without changing anything and let the agent save again with `--flat`; please report it. |
 | A download asks for a login | The agent asks before it uses your browser's cookies. |
-| Captions are off while people shout | Known limit. The agent lists the doubtful words; fix those times by hand. |
+| A name is spelled wrong in the captions | Tell the agent once; it remembers names. |
 | Something else | [references/problems.md](references/problems.md) |
 
 ## 8. Licences and your responsibilities
