@@ -5,7 +5,9 @@
   to the end, puts fresh sound back in and proves it is in sync. `fetch_clips.py --check <file>` tests any file.
 - "Signature / n challenge solving failed": update with `python -m pip install -U "yt-dlp[default]"` (that brings the matching yt-dlp-ejs), and
   have Node.js installed.
-- Clips whose sound and picture start at different times (up to 4.6 s seen) are fine: all tools share one clock.
+- Clips whose sound and picture start at different times (up to 9.5 s seen) are fine: all tools share one clock. **But before the first picture there is only
+  black.** One own cut had 3 black seconds because a line from there was chosen; since 3.2 `owncut.py` refuses it and `selfcheck.py` reports BLACK.
+  The file itself claims both start at 0: `ddcore.picture_from` asks for the first real picture.
 
 - **"Sign in to confirm you're not a bot" / "too many requests":** YouTube wants a break from this connection. All tools stop asking for six hours
   (`<jobs_dir>/_streams/pause.json`). Tell the user; do not work around it with cookies or another address unless they decide so. One `moments.py` run asks

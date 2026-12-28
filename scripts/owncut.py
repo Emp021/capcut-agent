@@ -51,6 +51,7 @@ def plan(J):
         l["s"], l["e"] = edges(e, l["words"], prv, nxt); l["text"] = " ".join(w["w"] for w in l["words"]); l["loud"] = float(np.quantile(e[int(l["s"] * 100):int(l["e"] * 100) + 1], .8))
     import ytwords
     holes = [(r, a, b) for r in range(len(raws)) for a, b in ytwords.unwritten(d.audio(raws[r], SR), [w for w in H if w["raw"] == r])]      # speech nobody wrote down: a slur looks like this
+    dark = [d.picture_from(r) for r in raws]
     mid = float(np.median([l["loud"] for l in lines])) if lines else -30; out = [f"# {J.name}: {sum(c['end'] - c['start'] for c in cuts):.0f} s of stream, {len(lines)} lines", "seconds are seconds of the raw file", ""]
     for i, l in enumerate(lines, 1):
         a = lines[i - 2]["e"] if i > 1 and lines[i - 2]["raw"] == l["raw"] else 0; gap = l["s"] - a
@@ -58,6 +59,7 @@ def plan(J):
             e = E[l["raw"]][int(a * 100):int(l["s"] * 100)]; n = [g for r, g_t, g in tags if r == l["raw"] and a - .3 <= g_t <= l["s"]]; busy = float(np.quantile(e, .8)) > mid - 5 if len(e) else False
             out.append(f"      ... {gap:.1f} s without words" + (f", {', '.join(n)}" if n else "") + (", LOUD: listen, look" if busy else ""))
         bad = {(k, shown(w)) for k, w in scan(l["text"])}; txt = " ".join(shown(w["w"]) if any(k == "stop" for k, _ in scan(w["w"])) else w["w"] for w in l["words"])
+        if l["s"] < dark[l["raw"]] - .04: out.append(f"{i:3d}  -- no picture yet, cannot be used (the picture starts at {dark[l['raw']]:.1f} s): {txt[:60]}"); continue
         out.append(f"{i:3d}  {'r' + str(l['raw']) + ' ' if len(raws) > 1 else ''}{l['s']:6.2f}-{l['e']:6.2f}  {l['e'] - l['s']:4.1f} s  {'!' if l['loud'] > mid + 5 else ' '} {txt}" + (f"   << {', '.join(f'{w} ({k})' for k, w in sorted(bad))}" if bad else "") + "".join(f"   << !! SPEECH NOBODY WROTE DOWN at {a:.1f}-{b:.1f}: listen before using this line" for r, a, b in holes if r == l["raw"] and a < l["e"] and b > l["s"]))
     out += ["", "! = clearly louder than usual.  Next: owncut.py cut <job> \"<choice>\""]; (W / "PLAN.md").write_text("\n".join(out), encoding="utf-8"); (R / "lines.json").write_text(json.dumps(dict(raws=[str(r) for r in raws], lines=lines), ensure_ascii=False), encoding="utf-8"); print("\n".join(out))
 
@@ -161,8 +163,9 @@ def cut(J, text, final=False):
         if j:                                             # between our last word and the word after it; "+1.5" reaches further, but never into that word
             g = L[j - 1]["words"][-1]["s"]; nx = min([s for s in other if s > g + .01] or [len(e) / 100]); hi = nx + .02 if nx - q[2] < .25 else nx - .05
             q[2] = quiet(e, min(q[2] + .04, hi - .02), max(g + .12, min(q[2], hi) - .12), min(hi, q[2] + KEEP / 2 + .05)) if q[2] < nx else max(g + .15, q[2])
-    C, t = [], 0
+    C, t = [], 0; dark = [d.picture_from(r) for r in raws]
     for r, a, b, i in part:
+        if a < dark[r] - .04: sys.exit(f"raw {a:.1f}-{b:.1f}: this file has no picture before {dark[r]:.1f} s, it would be black. Choose later lines, or run job.py again with an earlier --start")
         n = max(2, round((b - a) * 30)); C.append(dict(start=round(t / 30, 4), end=round((t + n) / 30, 4), offset=round(a - t / 30, 4), raw=r, sound=1.0, picture=1.0, zoom=1.0, flag="", framing=None)); t += n
     p = d.probe(raws[0]); (W / "cuts.json").write_text(json.dumps(dict(own=text, cuts=C, look_at=[], picture_lag=0, layout="own cut, no reference", raws=raws, raw_box=[p["width"] * .286, p["height"] * .39, p["width"] * .713, p["height"] * .886]), indent=1), encoding="utf-8")
     H = []

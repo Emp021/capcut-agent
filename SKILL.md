@@ -78,10 +78,19 @@ Ask the target format first if it isn't obvious. Same hard rules. For a stream o
    - Write the finished Short on paper for each, from the exact words: `moments.py "<stream link>" --read 1:53:30 1:57:20` (go two minutes before and
      after). Lines in playing order with their times: a hook of about 2 s, set-up, turn, end, 20-40 s in all. What cannot be written like this is dropped.
    - The hook's first sentence: no "so / and / but" at the start, no "he" or "it" nobody can place, over within 4 s and 12 words.
+   - **A clip for every day, also without a new stream:** `stock.py` keeps the good spares. `stock.py next` is today's clip; `stock.py add clips.json` puts clips
+     in, each with its cut on paper (format at the top of the script), and refuses one whose words are not in the captions at that second, that was made
+     before, is too long or has a weak hook. Fewer than 7 ready: `stock.py feed` names one older stream to read; add only what is really good. Never raise
+     a mark to get a clip in: an emptier stock is better than a weak clip.
+   - **Let the channel's own results decide between good clips:** `stock.py taste` shows which kind of clip does well there (from `results.py`; label older
+     Shorts once with `stock.py label <Short id> <kind>`). After an upload: `results.py --add "<job>" <link>`, the rest is learned by itself.
+   - **Look before you offer it.** Words alone mislead. Preparing the edit anyway: the sheets of `job.py` are enough. One clip in doubt: `stock.py look <id>`
+     fetches a small copy; one at a time, several in a row bring YouTube's break.
    - Offer the winner with its paper cut, one spare, and what is risky. Nothing good enough: say so, never fill up a list. Say that you read the words
      and have not seen the picture yet.
 2. **Analyse:** `job.py "<title>" --stream URL --start T --end T` (no `--ref`; or put `raw_1.mp4` in the job folder). It writes `work/PLAN.md`: every spoken
-   line with a number, pauses, loud spots, risky words. Take 60-120 s of footage: the set-up counts.
+   line with a number, pauses, loud spots, risky words. Take 60-120 s of footage: the set-up counts. Start 20 s earlier than you need: a stream part often
+   has sound at once but its first picture up to 10 s later. The plan marks those lines "no picture yet" and `owncut.py` refuses them.
 3. **Read the plan like a script:** who wants what, what goes wrong, how they react. Look at the frames wherever it says LOUD without words.
 4. **Choose:** `owncut.py cut "<title>" "27-28, 11-13, 16-18, 25-26+1.8, 27, 34-36"`: lines in the order you want, `+1.8` keeps what is seen after a line,
    `@41-43` takes raw seconds. It takes seconds, so try two or three versions. Cuts fall between words.
@@ -157,6 +166,7 @@ One reviewed channel's look, held in `kit.py` and `styles/style_bank.json`. Use 
 | `preview.py`, `verify_saved.py` | side-by-side video; strict check. Both take a draft file or the word `project` |
 | `learn.py`, `mystyle.py` | what the user changed; the newest style for the next build |
 | `moments.py`, `streams.py` | best places of a stream (`--read FROM TO`: every word between two times); is there a new stream? |
+| `stock.py` | clips kept ready for days without a stream: `next`, `feed`, `add`, `look`, `seen`, `drop`, `taste`, `label`; no word: how many are left |
 | `owncut.py`, `selfcheck.py` | our own cut: numbered lines, cut map; strict check without a reference |
 | `risk.py` | slurs and risky words; the gate before saving |
 | `compound.py` | webcam + gameplay as one compound clip |

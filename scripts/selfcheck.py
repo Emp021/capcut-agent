@@ -24,6 +24,7 @@ def main():
         if sum(z["volume"] > 0 for z in here) > 1: bad.append(f"{s:.2f}: two clips play the stream's sound at once")
         if here and not any(z["volume"] > 0 for z in here): notes.append(f"{s:.2f}-{e:.2f} is muted: keep only if that is wanted")
     [bad.append(f"{z['at']:.2f}: runs past the end of {Path(z['path']).name}") for z in base if z["src"] + z["dur"] * z["speed"] > lens[z["path"]] + .02]
+    first = {p: d.picture_from(p) for p in lens}; [bad.append(f"{z['at']:.2f}: BLACK, {Path(z['path']).name} has no picture before {first[z['path']]:.1f} s") for z in voice if z["src"] < first[z["path"]] - .04]
     lv = lambda x: d.db(x) if len(x) else -90
     for n, z in enumerate(voice):                                     # is somebody speaking right at the edge? then a word was cut in half
         x = snd[z["path"]]; at = lambda t: int(max(0, t) * SR); a0, b0 = z["src"], z["src"] + z["dur"]; body = np.array([lv(x[at(t):at(t + .05)]) for t in np.arange(a0, b0 - .05, .05)]); ref = np.quantile(body, .8) if len(body) else -30; p, q = voice[n - 1] if n else None, voice[n + 1] if n + 1 < len(voice) else None

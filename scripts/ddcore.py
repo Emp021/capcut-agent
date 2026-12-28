@@ -58,6 +58,12 @@ def probe(p):
     return out
 
 
+def picture_from(path):
+    """second at which a file's PICTURE really starts. A stream part can have sound from 0 but its first picture 9.5 s later, while the file says 0
+    for both; everything before it is black (2026-12-28)"""
+    r = run([FP, "-v", "error", "-select_streams", "v:0", "-read_intervals", "%+#1", "-show_entries", "packet=pts_time", "-of", "csv=p=0", path], 60, True).stdout.replace(",", " ").split(); r = [x for x in r if x != "N/A"]; return float(r[0]) if r else 0.0
+
+
 def audio(p, sr=8000, hp=0):
     """mono float32, sample i = container time i / sr"""
     af = "aresample=async=1:min_hard_comp=0.02:first_pts=0:ochl=mono:rematrix_maxval=1.0" + (f",highpass=f={hp}" if hp else "")

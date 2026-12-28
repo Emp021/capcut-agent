@@ -22,6 +22,9 @@ backup before every save.
 - **Knows what a sound is.** Game noise, a note of the music or a real effect; unknown effects are kept until you name them.
 - **Upload check and results.** Is this the right export, is the bitrate high enough, and afterwards: what held a Short back?
 
+**New in 3.2:** a good clip for every day, also without a new stream. Good spares go into a stock, older streams refill it, and your own channel's results
+decide which kind comes first. Black seconds at the start of a download are now caught.
+
 **New in 3.1:** it picks one best clip like an editor, with the cut written out first, instead of listing five. It also warns when the first
 sentence is weak.
 
@@ -122,6 +125,7 @@ its own headline, captions, labels, flashes, sounds and music. You see a preview
 
 ```
 "Find the best clip in this stream: <stream URL>."
+"No new stream today: what is the best clip in stock? Prepare it, but don't save it yet."
 "Make a Short from this stream: <stream URL> from 2:21:40 to 2:22:50. Open on the payoff."
 ```
 
@@ -220,8 +224,9 @@ closed whenever the agent saves.
 ## What's tested
 
 - **Version 3:** in Claude Code on Windows with CapCut 9.9. One own cut was made from start to finish, saved as a compound clip, opened, enhanced and
-  approved in CapCut. The other new parts were tested on earlier edits and on copies of a real project. **Not yet tested: a version 3 job that
-  downloads from links** (the steps are those of version 2), and uploading.
+  approved in CapCut. The other new parts were tested on earlier edits and on copies of a real project. A second own cut went
+  from a stream link to the saved project with 3.2. **Not yet tested:** uploading.
+- **The clip stock** was filled from six older streams of one channel: 9 clips passed. That its choices do better is not proven yet.
 - **The clip finder** was tested on eight streams of one channel. Without the most-replayed curve (new streams) it leans on captions and chat only.
 - **The slur check** was tested on one real case. It can miss words under loud noise and tiny chat: listen to your video before you publish it.
 - **Version 2:** four Shorts made with it are online. **Version 1:** the older showcase, CapCut 9.8-9.9.
@@ -243,6 +248,7 @@ scripts/kit.py, capdraft.py the style as functions; the CapCut project builder
 scripts/preview.py, verify_saved.py    side-by-side preview; strict check
 scripts/learn.py, mystyle.py   what you changed; your newest style for the next edit
 scripts/moments.py, streams.py the best places of a stream; is there a new one?
+scripts/stock.py            clips kept ready for days without a stream; what does well on your channel
 scripts/owncut.py, selfcheck.py   our own cut from numbered lines; strict check without a reference
 scripts/risk.py             slurs and risky words, the gate before saving
 scripts/compound.py, sfxbank.py, names.py   compound clip; unknown sounds; player names

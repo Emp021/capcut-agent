@@ -1,5 +1,20 @@
 # Changelog
 
+## Version 3.2 (28 December 2026)
+
+A good clip for every day, also when there is no new stream. Nothing to change in your settings.
+
+- **New: `stock.py`, a stock of clips.** Good spares are kept with their cut on paper. `next` gives today's clip, `feed` names an older stream to read when
+  fewer than seven are left. A clip is refused if its words are not in the captions at that second, if it was made before, is too long or has a weak hook.
+- **It learns from your own channel.** `stock.py taste` compares the kinds of clips you posted (from `results.py`) and moves the next ones up or down. Few
+  Shorts of a kind count for little, and the same kind does not come three days running unless it is clearly better.
+- **`stock.py look <id>`** fetches a small copy of just that part, to see a clip before it is edited.
+- **Fixed: black seconds at the start of a stream part.** The sound of a download can start up to 10 seconds before its picture. `owncut.py` now refuses
+  such lines and `selfcheck.py` reports them. Checked on the file that had the fault and on an approved edit that must stay clean.
+- **Tested for the first time from a stream link to the CapCut project:** download, plan, own cut, checks, saved as a compound clip.
+
+**Updating from 3.1:** replace the skill folder. Your settings and learned style stay.
+
 ## Version 3.1 (27 December 2026)
 
 Picks clips like an editor, and warns about a weak first sentence. Nothing to change in your settings.

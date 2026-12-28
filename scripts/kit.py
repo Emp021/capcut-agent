@@ -213,7 +213,7 @@ class Kit:
             flat = timeline(self.d.content); cp.wrap(self.d); same = lambda A: sorted((z["kind"], z["at"], z["dur"], z["src"], z["path"], z["item"], z["volume"], z["x"], z["y"], z["scale"], z["alpha"]) for z in A)
             if same(flat) != same(timeline(self.d.content)): raise SystemExit("the compound does not hold exactly the same clips - nothing saved")
             print("webcam + gameplay wrapped in one compound clip: same clips, times and volumes as before")
-        if save: print(json.dumps(self.d.save(), ensure_ascii=False)[:500])
+        if save: print(json.dumps(self.d.save(), ensure_ascii=False)[:500]); (self.work / "READY.md").unlink(missing_ok=True)      # no longer waiting to be saved
         return r.returncode == 0
 
     def silence(self):
