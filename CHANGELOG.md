@@ -1,5 +1,9 @@
 # Changelog
 
+## Showcase (28 December 2026)
+
+A new before/after on the front page: "Donut Paid The Wrong Guy", an own cut from the clip stock, exported from CapCut. Pages only; the skill itself is still 3.2.1.
+
 ## Version 3.2.1 (28 December 2026)
 
 - **Fixed: on-screen text is always one line.** Headlines and labels could break onto two lines in CapCut, although the preview showed one. Each text is now

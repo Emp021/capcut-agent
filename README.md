@@ -53,6 +53,13 @@ How it opens (the skill's preview drawing, so its fonts look simpler than in Cap
 
 In CapCut the owner kept 66 of its 67 items and only moved the headline a little.
 
+**A second own cut, before and after.** The agent also picked this clip itself, from its stock. Left: the raw stream. Right: the same seconds in the
+finished Short, exported from CapCut:
+
+<img src="showcase/version-3/before-after-wrong-guy.gif" width="720" alt="Left: raw stream. Right: the finished Short with headline and captions, and a red flash when the base blows up">
+
+The owner kept 91 of its 94 items. The other three were texts that broke onto two lines; version 3.2.1 fixes that.
+
 ### Version by version
 
 | | Version 1 | Version 2 | Version 3 |
