@@ -98,6 +98,35 @@ def probe(path):
     return float(j.get("format", {}).get("duration", 0) or 0), w, h
 
 
+# ---- on-screen text (headline, labels) is ALWAYS one line; too long = smaller letters, never a second line (user, 2026-12-28)
+# CapCut breaks a line at `fixed_width` (canvas pixels, as drawn). Without that box (-1) it breaks at line_max_width x canvas BEFORE the text is scaled
+# down, so making the text smaller never helps: "*One Minute Earlier*" broke at any size. A box as wide as the text needs is the cure.
+EM = 5.16                                                 # pixels of one em per point of font size at scale 1, measured in a real export
+BOX = {"headline": 1233.63, "other": 833.94}; WIDEST = {"headline": .90, "other": .80}      # box widths that never broke; most of the picture's width a text may take
+
+
+def text_width(m, scale):
+    """how wide this text is drawn, in canvas pixels, from the real font"""
+    c = json.loads(m["content"]); st = (c.get("styles") or [{}])[0]; size = st.get("size") or m.get("font_size") or 18; t = c["text"].strip(); odd = sum(ord(x) > 0x2fff for x in t); t = "".join(x for x in t if ord(x) <= 0x2fff)
+    try:
+        from PIL import ImageFont
+        em = ImageFont.truetype(expand(st["font"]["path"]), 1000).getlength(t) / 1000
+    except Exception: em = .62 * len(t)                   # the font is not on this PC: a careful guess
+    return (em + 1.25 * odd + .2) * size * scale * EM
+
+
+def breaks(content):
+    """headlines and labels that CapCut would draw on two lines: ["text", ...]. Captions are templates of their own and not looked at"""
+    T = {m["id"]: m for m in content["materials"].get("texts", [])}; W = (content.get("canvas_config") or {}).get("width") or 1080; out = []
+    for s in (s for t in content["tracks"] for s in t["segments"]):
+        m = T.get(s["material_id"])
+        if not m: continue
+        k = s["clip"]["scale"]["x"]; room = m.get("fixed_width") or -1; room = room if room > 0 else (m.get("line_max_width") or .82) * W * k
+        text = json.loads(m["content"])["text"]
+        if "\n" in text.strip() or text_width(m, k) > room * .98: out.append(text.strip())
+    return out
+
+
 def capcut_running():
     try: return "CapCut.exe" in subprocess.run(["tasklist", "/FI", "IMAGENAME eq CapCut.exe", "/NH"], capture_output=True, text=True).stdout
     except Exception: return False
@@ -323,7 +352,19 @@ class Draft:
             if x is not None: s["clip"]["transform"]["x"] = x
             if y is not None: s["clip"]["transform"]["y"] = y
             if scale is not None: s["clip"]["scale"] = {"x": scale, "y": scale}
-        track["segments"].append(s); return s
+        track["segments"].append(s)
+        if runs and any(k == "texts" for k, _ in g["mats"]): self.one_line(s, role)
+        return s
+
+    def one_line(self, s, role="other"):
+        """a box wide enough for one line; a text wider than the picture allows gets smaller letters. Call it again after changing the scale"""
+        m = next(m for m in self.content["materials"]["texts"] if m["id"] == s["material_id"]); W = self.content["canvas_config"]["width"]; kind = role if role in BOX else "other"; k = s["clip"]["scale"]["x"]; w, most = text_width(m, k), W * WIDEST[kind]
+        c = json.loads(m["content"])
+        if "\n" in c["text"]: raise ValueError(f"on-screen text is one line, no line breaks: {c['text']!r}")
+        if w > most:
+            small = k * most / w; s["clip"]["scale"] = {"x": small, "y": small}; w = most
+            print(f"  one line: \"{c['text']}\" made smaller, scale {k:.3f} -> {small:.3f}" + (" - hard to read, shorten the text" if small < .72 * k else ""))
+        m["fixed_width"] = max(BOX[kind] * W / 1080, round(w * 1.15, 2)); return s
 
     def fix_caption_overlaps(self, track):
         segs = sorted(track["segments"], key=lambda s: s["target_timerange"]["start"])

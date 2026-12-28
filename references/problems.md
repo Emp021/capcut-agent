@@ -15,6 +15,11 @@
 - ffmpeg started in the background can wait for the keyboard and hang: `ddcore.run` closes its input.
 - The speech model asked its website at every start and could hang for a minute: `ytwords.speech` loads it from the disk.
 
+**Text**
+- Headlines and labels came out on two lines in CapCut, though the preview showed one. Without a text box (`fixed_width` -1) CapCut breaks at
+  `line_max_width` of the canvas BEFORE scaling, so making the text smaller changes nothing. With a box it breaks at `fixed_width`, in canvas pixels as
+  drawn. `capdraft.one_line` sets the box, `capdraft.breaks` lists texts that would still break, `learn.py` reports a box you had to widen by hand.
+
 **Cuts**
 - Repeated sounds fool a sound-only match, static scenes fool a picture-only match; `findcuts.py` uses both. Left for your eyes: jumps of
   a few frames, fast-forwards and still pictures (flagged).

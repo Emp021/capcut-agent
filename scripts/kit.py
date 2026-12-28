@@ -117,19 +117,15 @@ class Kit:
 
     # ---- text
     def headline(self, *runs, y=None):
-        """long titles get 0.64 and never wrap"""
-        n = sum(len(t) for t, _ in runs); s = self.d.add_styled("headline", self.track("text", "Headline"), 0.0, self.end, runs=list(recolour("headline", runs)), scale=.64 if n > 24 else None, y=HEADLINE_Y if y is None else y); self._grow(s, "headline"); self._nowrap(s); return s
+        """always ONE line: long titles get 0.64, still too long = smaller letters (capdraft.one_line)"""
+        n = sum(len(t) for t, _ in runs); s = self.d.add_styled("headline", self.track("text", "Headline"), 0.0, self.end, runs=list(recolour("headline", runs)), scale=.64 if n > 24 else None, y=HEADLINE_Y if y is None else y); self._grow(s, "headline"); return self.d.one_line(s, "headline")
 
     @staticmethod
     def _grow(s, role):
         """bigger or smaller, as the user last made this kind of text"""
         f = mine(role + ".factor", 1); s["clip"]["scale"] = {k: v * f for k, v in s["clip"]["scale"].items()}
 
-    def _nowrap(self, s):
-        for m in self.d.content["materials"]["texts"]:
-            if m["id"] == s["material_id"]: m["fixed_width"] = -1.0
-
-    def annotation(self, at, dur, *runs, role="annotation", **kw): kw.setdefault("y", LABEL_Y[role]) if role in LABEL_Y else None; runs = recolour(role, self._star(runs)); s = self.d.add_styled(role, self.track("text", "Annotations"), at, dur, runs=list(runs), **kw); self._grow(s, role); self._nowrap(s); return s
+    def annotation(self, at, dur, *runs, role="annotation", **kw): kw.setdefault("y", LABEL_Y[role]) if role in LABEL_Y else None; runs = recolour(role, self._star(runs)); s = self.d.add_styled(role, self.track("text", "Annotations"), at, dur, runs=list(runs), **kw); self._grow(s, role); return self.d.one_line(s, role)
 
     @staticmethod
     def _star(runs):
@@ -204,6 +200,9 @@ class Kit:
         f = self.d.export_json(self.work / "draft.json"); self.silence(); [print(f"!! the user deleted this in {len(v)} videos in a row: {n} - leave it out, or say why it is here") for n, v in habits().items()]; me = Path(__file__).parent; P = []
         if preview: P.append(subprocess.Popen([d.PY, "-X", "utf8", me / "preview.py", f, self.ref or "none", self.work / "preview.mp4"]))
         r = subprocess.run([d.PY, "-X", "utf8", me / "verify_saved.py", f, self.ref, "--work", self.work] if self.ref else [d.PY, "-X", "utf8", me / "selfcheck.py", f, "--work", self.work], capture_output=True, text=True, encoding="utf-8"); [p.wait() for p in P]; print(r.stdout + r.stderr)
+        import capdraft
+        two = capdraft.breaks(self.d.content)
+        if two: raise SystemExit("NOT SAVED, on-screen text would break onto two lines (always one line, make the letters smaller): " + " / ".join(two))
         if save:
             import risk
             why = risk.gate(self.work)

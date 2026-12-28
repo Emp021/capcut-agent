@@ -1,5 +1,14 @@
 # Changelog
 
+## Version 3.2.1 (28 December 2026)
+
+- **Fixed: on-screen text is always one line.** Headlines and labels could break onto two lines in CapCut, although the preview showed one. Each text is now
+  measured with its real font, gets a wide enough text box, and is made smaller when it is too long. A build stops if a text would still break.
+  Checked against 8 earlier edits and 40 saved versions of a real project: it points at the texts the owner had widened by hand.
+- `learn.py` now notices when you widen a text box in CapCut.
+
+The four agent packages are still 3.2; take this fix from the repository.
+
 ## Version 3.2 (28 December 2026)
 
 A good clip for every day, also when there is no new stream. Nothing to change in your settings.

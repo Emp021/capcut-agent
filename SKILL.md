@@ -140,7 +140,11 @@ One reviewed channel's look, held in `kit.py` and `styles/style_bank.json`. Use 
 - **Picture:** 1080x1920, 30 fps, webcam on top (~38 %), gameplay below. Webcam layer scale 4.25, x 3.2472, y -0.3458, carries the sound;
   gameplay layer scale 2.15, x 0, y -0.3182, volume 0 (for a raw with the webcam in the top left corner).
 - **Headline**, whole video, on the seam: Title Case, one or two keywords in red, yellow or orange, ends " 💀"; y about 0.31, scale 0.696
-  (long titles 0.64, never wrapped).
+  (long titles 0.64).
+- **On-screen text is always ONE line** (headline and every label; not the captions). Never a second line, never a line break: a long text gets smaller
+  letters, and if that is hard to read, fewer words. The code does it: `capdraft.one_line` measures the text with its real font, gives it a wide enough
+  text box (`fixed_width`) and shrinks it only above 90 % (headline) or 80 % (labels) of the width; the build stops if a text would still break. Never set
+  `fixed_width` to -1: without a box CapCut breaks the line before it scales the text, at any size. The preview cannot show this.
 - **Captions:** at most 3 words, new caption at punctuation, y -0.613, scale 0.718. Exactly what is said; leave out a line only the
   reference's half-visible words support.
 - **Annotation** (*Describes The Moment*, one coloured keyword): Type 1 in, held at least 1.3 s, y -0.435, **a typing sound on the

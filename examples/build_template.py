@@ -10,7 +10,7 @@ from kit import Kit, WHITE, RED, ORANGE, GREEN
 k = Kit(Path(__file__).parent)
 k.base(mute=[])                                   # [(from, to)] only for a moment that must not be heard
 k.captions("""paste work/captions.txt here (every {a=b?} and ?? decided), | = new caption, ^ = keep together""")
-k.headline(("Red Word", RED), (" White Words ", WHITE), ("Orange Word", ORANGE))
+k.headline(("Red Word", RED), (" White Words ", WHITE), ("Orange Word", ORANGE))      # on-screen text is always ONE line; too long = smaller by itself
 # k.annotation(0, 1.3, ("*Doing ", WHITE), ("Something", RED), ("*", WHITE))
 # k.flash(8.63); k.sfx(8.63, "vine-boom")     # flash and sound on the same frame; strength, length and volume = the user's latest
 # k.song("Chopin Nocturne", start=0.0, song_time=0.0, volume=.12)
