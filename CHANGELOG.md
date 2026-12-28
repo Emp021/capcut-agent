@@ -1,5 +1,16 @@
 # Changelog
 
+## Version 3.3 (28 December 2026)
+
+A check of our own finished edits showed parts that were there and never used, and a strict check whose findings did not stop a save.
+
+- **The review** (`k.review(...)` in `build.py`, list in `scripts/parts.json`): every edit answers for each part of the skill, "use" or "no: why". A named part must really be in the build.
+- **The save is locked** while a part is undecided or a line under NEEDS A LOOK is open. Right as it is? `k.fine("part of the line", "why")`. Before, only slurs and broken text lines stopped a save.
+- **The last export is checked by itself** (`publish.catch_up`, called by `job.py`): size, sound, bitrate, black start.
+- **Each Short finds its results by itself:** `results.py` compares the titles with your edits and links only clear matches; `--add` corrects one.
+- **To update:** replace the skill folder. A `build.py` you already have needs a `k.review(...)` before it can be saved; the run tells you what is missing.
+- Includes the one-line text fix of 3.2.1, now also in the four agent packages.
+
 ## Showcase (28 December 2026)
 
 A new before/after on the front page: "Donut Paid The Wrong Guy", an own cut from the clip stock, exported from CapCut. Pages only; the skill itself is still 3.2.1.

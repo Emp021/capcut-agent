@@ -18,4 +18,7 @@ for t in (k.on(52.6), k.on(62.75)): k.flash(t, "lightcoral"); k.sfx(t, "S_pop so
 DEATH = k.on(66.8); k.flash(DEATH); k.sfx(DEATH, "vine-boom")
 k.annotation(28.5, 1.45, ("*It Was A ", WHITE), ("Setup", RED), ("*", WHITE)); k.sfx(28.5, "Typing", src=.133, dur=.5)
 k.song("Sneaky Snitch", volume=.157)
+k.review(story="he takes a free gift, reads it, and the giver kills him: never trust free gifts", hook="his What?! at the death screen, stronger than the shop tour and the thank-you",
+         looked="all nine cuts sit between words, both labels are readable, the flash is on the frame he dies", payoff="opens on the death screen for 2.3 s, then One Minute Earlier",
+         flash="the death and both gifts", funny="no: the death sting and the pops already carry it", label="It Was A Setup explains why he died", event="no: nobody leaves, teleports or is banned here", seen="gifts and death with k.on")
 k.finish(save="--save" in sys.argv, compound="--flat" not in sys.argv)

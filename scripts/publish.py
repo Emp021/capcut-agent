@@ -45,6 +45,15 @@ def look(f, W, T):
     return bad, note, P, size
 
 
+def catch_up():
+    """edits saved into CapCut whose export was never checked: check them now (reads only). Called by job.py before the next edit"""
+    import subprocess
+    for m in sorted(d.JOBS.glob("*/work/saved.txt")):
+        if (m.parent / "upload.md").exists(): continue
+        r = subprocess.run([d.PY, "-X", "utf8", __file__, m.parents[1].name], capture_output=True, text=True, encoding="utf-8", timeout=180); out = (r.stdout + r.stderr).strip()
+        print(f"-- last export, \"{m.parents[1].name}\": " + ("not exported yet" if "no export of" in out else out.split("## To approve")[0].strip()))
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("job"); ap.add_argument("--file"); ap.add_argument("--title"); a = ap.parse_args(); J = Path(a.job) if Path(a.job).is_absolute() else d.JOBS / a.job; W = J / "work"; c = json.loads((W / "draft.json").read_text(encoding="utf-8")); T = c["duration"] / 1e6; built = (W / "draft.json").stat().st_mtime
     from learn import timeline

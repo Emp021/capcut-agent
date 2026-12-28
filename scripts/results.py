@@ -50,17 +50,40 @@ def shelf(url):
     return out
 
 
+def about(x, J):
+    """what the edit's own folder knows about a Short"""
+    x["job"] = J.name; W = J / "work"
+    for k, f, g in (("length", "draft.json", lambda j: round(j["duration"] / 1e6, 1)), ("songs", "sounds.json", lambda j: [s["song"][:40] for s in j["songs"]]), ("slur", "risk.json", lambda j: any(z["level"] == "stop" for z in j))):
+        if (W / f).exists():
+            try: x[k] = g(json.loads((W / f).read_text(encoding="utf-8")))
+            except (KeyError, TypeError, ValueError): pass
+
+
+def link(R):
+    """which edit is which Short? by itself: the edit's headline (or folder name) against the titles, only when one fits clearly better than all others"""
+    from difflib import SequenceMatcher
+    norm = lambda s: re.sub(r"[^a-z0-9 ]", "", re.sub(r"#\w+", "", s.lower().replace("\u2019", "'").replace("'", ""))).split(); like = lambda a, b: SequenceMatcher(None, " ".join(a), " ".join(b)).ratio(); used = {x.get("job") for x in R.values()}; new = []
+    for J in sorted(p for p in d.JOBS.iterdir() if (p / "work").is_dir() and not p.name.startswith("_") and p.name not in used):
+        names = [norm(re.sub(r"\(.*?\)", "", J.name))]; b = J / "build.py"
+        if b.exists():
+            h = re.search(r"k\.headline\((.*)", b.read_text(encoding="utf-8")); names += [norm("".join(re.findall(r'\("([^"]*)"', h[1])))] if h else []
+        S = sorted(((max(like(n, norm(x.get("title", ""))) for n in names if n), v) for v, x in R.items() if x.get("title") and not x.get("job")), reverse=True)
+        if S and S[0][0] >= .82 and (len(S) < 2 or S[0][0] - S[1][0] > .1): about(R[S[0][1]], J); new.append(f"{J.name} = {R[S[0][1]]['title'][:40].strip()}")
+    if new: print("linked by themselves: " + "; ".join(new) + "\n(wrong one? results.py --add \"<job>\" <the right link>)")
+    return bool(new)
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--add", nargs=2, metavar=("JOB", "LINK")); ap.add_argument("--newest", type=int, default=50); ap.add_argument("--studio", nargs=3, metavar=("LINK", "STAYED", "VIEWED")); ap.add_argument("--saved", action="store_true"); a = ap.parse_args(); F.parent.mkdir(parents=True, exist_ok=True); R = json.loads(F.read_text(encoding="utf-8")) if F.exists() else {}
     if a.add:
         from moments import vid
-        J = Path(a.add[0]) if Path(a.add[0]).is_absolute() else d.JOBS / a.add[0]; x = R.setdefault(vid(a.add[1]), {}); x["job"] = J.name; W = J / "work"
-        for k, f, g in (("length", "draft.json", lambda j: round(j["duration"] / 1e6, 1)), ("songs", "sounds.json", lambda j: [s["song"][:40] for s in j["songs"]]), ("slur", "risk.json", lambda j: any(z["level"] == "stop" for z in j))):
-            if (W / f).exists(): x[k] = g(json.loads((W / f).read_text(encoding="utf-8")))
+        J = Path(a.add[0]) if Path(a.add[0]).is_absolute() else d.JOBS / a.add[0]; x = R.setdefault(vid(a.add[1]), {}); [y.pop("job") for y in R.values() if y.get("job") == J.name]; about(x, J)
     if a.studio:
         from moments import vid
         R.setdefault(vid(a.studio[0]), {}).update(stayed=float(a.studio[1]), viewed=float(a.studio[2])); F.write_text(json.dumps(R, indent=1, ensure_ascii=False), encoding="utf-8")
-    if a.saved or a.studio: show(R, time.time()); return
+    if a.saved or a.studio:
+        if link(R): F.write_text(json.dumps(R, indent=1, ensure_ascii=False), encoding="utf-8")
+        show(R, time.time()); return
     ch = d.CFG.get("my_channel")
     if not ch: sys.exit('settings.json has no "my_channel" yet: put the link of the channel the Shorts go to there')
     now = time.time()
@@ -79,7 +102,7 @@ def main():
         if h:
             if 40 <= h <= 72: x.setdefault("48h", int(n))
             if 156 <= h <= 216: x.setdefault("7d", int(n))
-    F.write_text(json.dumps(R, indent=1, ensure_ascii=False), encoding="utf-8")
+    link(R); F.write_text(json.dumps(R, indent=1, ensure_ascii=False), encoding="utf-8")
     show(R, now)
 
 

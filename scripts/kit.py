@@ -194,6 +194,33 @@ class Kit:
         end = end or self.end; return self.d.add_audio(self.track("audio", "Music"), self.file(name), start, end - start, song_time, volume * mine("music.factor", 1))
 
     # ---- done
+    def review(self, **say):
+        """what you decided on every part of the skill (scripts/parts.json), in the edit's own file: k.review(story="...", hook="...", looked="...", funny="oof at 12.3", event="no: nobody leaves or teleports").
+        "no: why" for a part this clip does not need. A new part of the skill is asked for in the next edit by itself"""
+        self.said = say
+
+    def fine(self, part_of_line, why):
+        """a point of the strict check that is right as it is: k.fine("song is not in the reference", "stand-in, the real one was not found")"""
+        self.okay = getattr(self, "okay", []) + [(part_of_line, why)]
+
+    def open_points(self, out=""):
+        """what still stops the save: parts nobody decided on, parts that are said and not there, points of the check without an answer"""
+        P = json.loads((Path(__file__).parent / "parts.json").read_text(encoding="utf-8")); S = getattr(self, "said", {}); f = self.job / "build.py"; no = lambda s: re.match(r"\s*no\b[:, ]*(.*)", s, re.I | re.S); left = []
+        code = ""
+        if f.exists():
+            import ast
+            T = ast.parse(f.read_text(encoding="utf-8")); T.body = [n for n in T.body if not (isinstance(n, ast.Expr) and (isinstance(n.value, ast.Constant) or getattr(getattr(n.value, "func", None), "attr", "") in ("review", "fine")))]; code = ast.unparse(T)      # comments and the answers themselves prove nothing
+        for n, what in P["always"].items():
+            if len(S.get(n, "").split()) < 5 or no(S.get(n, "")): left.append(f"{n} (always): {what}")
+        for n, p in P["when"].items():
+            s = S.get(n, ""); m = no(s)
+            if n == "length" and self.end <= 40: continue
+            if not s: left.append(f"{n}: not decided. When {p['when']}: {p['how']}. Else {n}=\"no: why\"")
+            elif m and len(m[1].split()) < 3: left.append(f"{n}: say why this clip does not need it")
+            elif not m and p["proof"] and not re.search(p["proof"], code): left.append(f"{n}: you said \"{s[:50]}\", but build.py has nothing of it")
+        ok = getattr(self, "okay", []); bad = [l.strip() for l in out.split("NEEDS A LOOK", 1)[1].splitlines()[1:] if l.strip()] if "NEEDS A LOOK" in out else []
+        return left + [f"check: {l}   (repair it, or k.fine(\"part of this line\", \"why it is right\"))" for l in bad if not any(a in l and len(w.split()) >= 3 for a, w in ok)]
+
     def finish(self, save=False, preview=True, compound=True):
         """webcam + gameplay arrive in CapCut as one compound clip, ready for HD enhance (proven in CapCut 2026-12-27; compound.py). The preview and
         the check run on the open version first. compound=False: two open layers, only if CapCut ever shows the compound empty."""
@@ -203,6 +230,10 @@ class Kit:
         import capdraft
         two = capdraft.breaks(self.d.content)
         if two: raise SystemExit("NOT SAVED, on-screen text would break onto two lines (always one line, make the letters smaller): " + " / ".join(two))
+        left = self.open_points(r.stdout)
+        if r.returncode and "NEEDS A LOOK" not in r.stdout: left.append("the strict check itself did not finish: read its message above")
+        print(f"\nREVIEW: {len(left)} open" if left else "\nREVIEW: every part decided, every point of the check answered", *left, sep="\n  ")
+        if save and left: raise SystemExit("NOT SAVED: " + str(len(left)) + " open points above. The project was not touched.")
         if save:
             import risk
             why = risk.gate(self.work)
@@ -212,8 +243,11 @@ class Kit:
             flat = timeline(self.d.content); cp.wrap(self.d); same = lambda A: sorted((z["kind"], z["at"], z["dur"], z["src"], z["path"], z["item"], z["volume"], z["x"], z["y"], z["scale"], z["alpha"]) for z in A)
             if same(flat) != same(timeline(self.d.content)): raise SystemExit("the compound does not hold exactly the same clips - nothing saved")
             print("webcam + gameplay wrapped in one compound clip: same clips, times and volumes as before")
-        if save: print(json.dumps(self.d.save(), ensure_ascii=False)[:500]); (self.work / "READY.md").unlink(missing_ok=True)      # no longer waiting to be saved
-        return r.returncode == 0
+        if save:
+            import time
+            print(json.dumps(self.d.save(), ensure_ascii=False)[:500]); (self.work / "READY.md").unlink(missing_ok=True); (self.work / "saved.txt").write_text(time.strftime("%Y-%m-%d %H:%M"), encoding="utf-8")      # no longer waiting to be saved; publish.catch_up() waits for its export
+            print(f"next: the user reviews, enhances and exports. Then publish.py \"{self.job.name}\" (job.py also does it by itself before the next edit)")
+        return not left
 
     def silence(self):
         m = sorted((s["target_timerange"]["start"] / 1e6, (s["target_timerange"]["start"] + s["target_timerange"]["duration"]) / 1e6) for s in self.tr.get("Music", {"segments": []})["segments"]); t = 0.0

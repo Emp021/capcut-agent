@@ -55,6 +55,8 @@ fails (a login is needed: ask before `--cookies`) or the moment is not in the ra
    check. CapCut is not touched.
 5. **Look and fix:** look at preview frames at every cut, label and flash. The strict check wants picture AND sound of every slice right,
    within 1.5 frames. Explain or fix each line under NEEDS A LOOK.
+   **Answer the review, in every edit (compulsory):** `k.review(...)` in `build.py` goes through every part of this skill ([parts.json](scripts/parts.json)): story, hook, what you saw on the preview; payoff first, flashes, funny sounds, labels,
+   events, `k.on`. Use it, or `"no: why"`. A run without `--save` prints what is open. **`--save` refuses while a part is undecided, a part you named is not in `build.py`, or a line under NEEDS A LOOK is neither repaired nor explained with `k.fine(...)`.**
 6. **Save:** CapCut closed, then `build.py --save`. Webcam and gameplay arrive as one compound clip, ready for CapCut's own enhance (`--flat`: two open layers). **The old video may still be on the timeline: the user does not clear it, you do, in
    this order:** read their changes to it into `_corrections/LOG.md`, make a checkpoint, remove everything (compound clips too), write the
    new video, read the files back. The build does all of this and stops, with the project untouched, if the changes cannot be read. Wait
@@ -175,7 +177,8 @@ One reviewed channel's look, held in `kit.py` and `styles/style_bank.json`. Use 
 | `risk.py` | slurs and risky words; the gate before saving |
 | `compound.py` | webcam + gameplay as one compound clip |
 | `sfxbank.py`, `songcheck.py`, `tint.py` | unknown effects; is a song one unbroken bed? which flashes were really added? |
-| `publish.py`, `results.py` | checks an export and prepares the upload text; how the Shorts did and what held them back ([upload.md](references/upload.md)) |
+| `parts.json` | every part of the skill the review asks for; a new part gets a line here |
+| `publish.py`, `results.py` | checks an export and prepares the upload text (`job.py` does it by itself before the next edit); how the Shorts did, each linked to its edit by the title ([upload.md](references/upload.md)) |
 | `reg.py`, `media_tools.py` | measure a new layout; look at any video |
 | `settings.py`, `ddcore.py` | per-user settings; shared decoding and matching |
 

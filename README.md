@@ -22,6 +22,9 @@ backup before every save.
 - **Knows what a sound is.** Game noise, a note of the music or a real effect; unknown effects are kept until you name them.
 - **Upload check and results.** Is this the right export, is the bitrate high enough, and afterwards: what held a Short back?
 
+**New in 3.3: nothing is forgotten, nothing broken is saved.** Every edit answers a short review of all parts of the skill (story, hook, payoff first, flashes, funny sounds, labels), and `build.py --save` refuses while an answer is missing or
+a point of the strict check is neither repaired nor explained. The last export is checked by itself before the next edit, and each Short finds its own results.
+
 **New in 3.2:** a good clip for every day, also without a new stream. Good spares go into a stock, older streams refill it, and your own channel's results
 decide which kind comes first. Black seconds at the start of a download are now caught.
 

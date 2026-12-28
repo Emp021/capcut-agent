@@ -34,6 +34,8 @@ def template(J):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("job"); [ap.add_argument("--" + k) for k in ("ref", "stream", "start", "end", "cookies")]; ap.add_argument("--redo", default=""); a = ap.parse_args()
     J = Path(a.job) if Path(a.job).is_absolute() else d.JOBS / a.job; W = J / "work"; W.mkdir(parents=True, exist_ok=True); sf = W / "state.json"; S = json.loads(sf.read_text()) if sf.exists() else {}; t0 = time.time(); env = {**os.environ, "PYTHONIOENCODING": "utf-8", "OMP_NUM_THREADS": "3"}
+    try: import publish; publish.catch_up()                    # was the last export good enough? better known before the next one
+    except Exception as e: print(f"(upload check of the last export left out: {e})")
     if a.ref or a.stream:
         r = subprocess.run([d.PY, "-X", "utf8", HERE / "fetch_clips.py", "--out", J.resolve(), *[x for k in ("ref", "stream", "start", "end", "cookies") if getattr(a, k) for x in ("--" + k, getattr(a, k))]], cwd=J, env=env)
         if r.returncode: sys.exit("download step failed, see above")
