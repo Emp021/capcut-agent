@@ -64,7 +64,10 @@ fails (a login is needed: ask before `--cookies`) or the moment is not in the ra
 7. **Report** in plain words: length, what differs from the reference on purpose, stand-in music, doubtful words, what could not be
    checked. Ask the user to open CapCut and review.
 
-**What kit.py covers:** landscape raw footage turned into a vertical 1080x1920 video with a webcam on top and gameplay below. For another canvas or layout, use the same
+**What kit.py covers:** landscape raw footage turned into a vertical 1080x1920 video with a webcam on top and gameplay below. The webcam sits elsewhere, or a logo or the chat is in the picture:
+`k.boxes(face=(left, top, width), game=(left, top, width), seam=800)` instead of `k.base()`, in pixels of a raw frame; the game is cut out, so nothing beside its box can be seen.
+**Sharpness:** the build prints how many times each layer is enlarged: over 2 look closely, over 2.5 the save is refused until there is a better copy or a wider box.
+**Drawn jokes** (`overlays.py`, `k.overlay`): arrow with circle, wanted poster with a real frame (`k.shot`), stamp, counter; one at a time, a sound on the same frame. `k.ad()` = the mark of a paid clip. For another canvas or layout, use the same
 analysis, then build on `capdraft.py` directly (see [build_flagged.py](examples/build_flagged.py)); measure a new layout with `reg.py`.
 
 ## Workflow B: our own cut (raw only)
@@ -73,7 +76,7 @@ Ask the target format first if it isn't obvious. Same hard rules. For a stream o
 1. **Find the moment** (skip if the user gives start and end): `scripts/moments.py "<stream link>"` writes `<jobs_dir>/_streams/<id>/IDEAS.md`: 30 places with
    words, chat and risky words, from YouTube's most-replayed curve (appears some days after a stream), laughter and shouting in the captions, and chat.
    **Read all 30**: the order is only a guide. On 12 clips that really became Shorts the 30 places held 11 (10 on a fresh stream without the curve; chance 4).
-   Laughter may belong to a video the streamer is watching: no clip, and other people's material on screen is a claim risk. `streams.py` looks for new streams on the `channel` in the settings.
+   Laughter may belong to a video the streamer is watching: no clip, and other people's material on screen is a claim risk. `streams.py` looks for new streams on the `channel` in the settings. "YouTube wants a break" = ask nothing more now: make the day's clip first, look for new streams last.
    **Then pick ONE best clip, as an editor would, not as a clip picker** (which takes the loudest minute and cuts it out in one piece):
    - Shortlist three to five by reading: someone who wants something, a turn a stranger understands, something to SEE, a last line or reaction that ends
      it. Two places can be parts of one story. Laughter alone, thank-yous and tours are no clips.
@@ -87,13 +90,13 @@ Ask the target format first if it isn't obvious. Same hard rules. For a stream o
    - **Let the channel's own results decide between good clips:** `stock.py taste` shows which kind of clip does well there (from `results.py`; label older
      Shorts once with `stock.py label <Short id> <kind>`). After an upload: `results.py --add "<job>" <link>`, the rest is learned by itself.
    - **Look before you offer it.** Words alone mislead. Preparing the edit anyway: the sheets of `job.py` are enough. One clip in doubt: `stock.py look <id>`
-     fetches a small copy; one at a time, several in a row bring YouTube's break.
+     fetches a small copy; one at a time, several in a row bring YouTube's break. Captions have no names: look at the frames who does it, then `stock.py seen <id> "<who does what>"`.
    - Offer the winner with its paper cut, one spare, and what is risky. Nothing good enough: say so, never fill up a list. Say that you read the words
      and have not seen the picture yet.
 2. **Analyse:** `job.py "<title>" --stream URL --start T --end T` (no `--ref`; or put `raw_1.mp4` in the job folder). It writes `work/PLAN.md`: every spoken
    line with a number, pauses, loud spots, risky words. Take 60-120 s of footage: the set-up counts. Start 20 s earlier than you need: a stream part often
    has sound at once but its first picture up to 10 s later. The plan marks those lines "no picture yet" and `owncut.py` refuses them.
-3. **Read the plan like a script:** who wants what, what goes wrong, how they react. Look at the frames wherever it says LOUD without words.
+3. **Read the plan like a script:** who wants what, what goes wrong, how they react. `HIM` / `other` / `?` = who most likely speaks, guessed from left and right sound: prove it in the picture before a line carries the story. Look at the frames wherever it says LOUD without words.
 4. **Choose:** `owncut.py cut "<title>" "27-28, 11-13, 16-18, 25-26+1.8, 27, 34-36"`: lines in the order you want, `+1.8` keeps what is seen after a line,
    `@41-43` takes raw seconds. It takes seconds, so try two or three versions. Cuts fall between words.
 5. **Payoff first:** open on the main moment itself for about 2 seconds (flash + boom on its first frame), then a label that sends the viewer back
@@ -103,7 +106,8 @@ Ask the target format first if it isn't obvious. Same hard rules. For a stream o
 7. `--final` on the version you keep (exact word times, slur check), then `build.py` as in Workflow A: our own headline, labels, sounds, music
    (example: [build_own_cut.py](examples/build_own_cut.py)). Put flashes and sounds on what is SEEN with `k.on(<raw second>)`. Without a reference
    `selfcheck.py` runs by itself: holes, words cut in half, picture and sound apart, no music, captions off the voice. It cannot tell whether the story is
-   understood: look at the preview as a stranger would. Show the user the preview before saving.
+   understood: look at the preview as a stranger would. **Open every picture in `work/full/` yourself first** (one per piece, at the real size): sharp face, no logo, chat or friends list, no text
+   over text. A small preview hid a blurred face once. Then show the user the preview (`build.py --full`: at full size) before saving.
 
 **Even with a reference** of the same moment, prefer an own cut: a reference shows the style. Follow its cut map slice by slice only when the user asks for a copy.
 YouTube can limit reused clips without a real contribution of one's own.
@@ -175,6 +179,7 @@ One reviewed channel's look, held in `kit.py` and `styles/style_bank.json`. Use 
 | `stock.py` | clips kept ready for days without a stream: `next`, `feed`, `add`, `look`, `seen`, `drop`, `taste`, `label`; no word: how many are left |
 | `owncut.py`, `selfcheck.py` | our own cut: numbered lines, cut map; strict check without a reference |
 | `risk.py` | slurs and risky words; the gate before saving |
+| `overlays.py` | drawn jokes for `k.overlay`: arrow, poster, stamp, counter |
 | `compound.py` | webcam + gameplay as one compound clip |
 | `sfxbank.py`, `songcheck.py`, `tint.py` | unknown effects; is a song one unbroken bed? which flashes were really added? |
 | `parts.json` | every part of the skill the review asks for; a new part gets a line here |

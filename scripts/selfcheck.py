@@ -13,14 +13,17 @@ SR = 8000
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("draft"); ap.add_argument("--work"); a = ap.parse_args(); items = load(a.draft); missing(items); T = end_of(items); bad, notes = [], []
+    ap = argparse.ArgumentParser(); ap.add_argument("draft"); ap.add_argument("--work"); a = ap.parse_args(); items = load(a.draft); missing(items); T = end_of(items); bad, notes = [], []; CO = Path(a.work) / "cutouts.json" if a.work else None; CO = json.loads(CO.read_text(encoding="utf-8")) if CO and CO.exists() else {}
+    def real(z, t): p, o = CO[z["path"]][:2] if z["path"] in CO else (z["path"], 0); return str(p).replace("\\", "/"), z["src"] + o + t - z["at"]      # a cut-out of the raw counts as the raw itself
+    drawn = lambda z: any((z["track"] or "").startswith(q) for q in ("Ad", "Overlay", "Counter", "Meter", "Headline Box"))
     base = [z for z in items if z["kind"] == "videos" and not z["photo"] and z["visible"]]; voice = sorted((z for z in base if z["volume"] > 0), key=lambda z: z["at"]); snd = {p: d.audio(p, SR, 100) for p in {z["path"] for z in voice}}; lens = {p: d.probe(p)["duration"] for p in {z["path"] for z in base}}
     marks = sorted({round(z["at"], 3) for z in base} | {round(z["at"] + z["dur"], 3) for z in base} | {0.0, round(T, 3)})
     for s, e in zip(marks, marks[1:]):
         if e - s < .02: continue
         here = [z for z in base if z["at"] <= s + .002 and z["at"] + z["dur"] >= e - .002]
         if len(here) < 2: bad.append(f"{s:.2f}-{e:.2f}: {'no picture (hole)' if not here else 'only one of webcam / gameplay'}")
-        if len({(z["path"], round(z["src"] + s - z["at"], 2)) for z in here if z["speed"] == 1}) > 1: bad.append(f"{s:.2f}: webcam and gameplay show different seconds")
+        R = [real(z, s) for z in here if z["speed"] == 1]
+        if len({p for p, _ in R}) > 1 or R and max(t for _, t in R) - min(t for _, t in R) > .02: bad.append(f"{s:.2f}: webcam and gameplay show different seconds")
         if sum(z["volume"] > 0 for z in here) > 1: bad.append(f"{s:.2f}: two clips play the stream's sound at once")
         if here and not any(z["volume"] > 0 for z in here): notes.append(f"{s:.2f}-{e:.2f} is muted: keep only if that is wanted")
     [bad.append(f"{z['at']:.2f}: runs past the end of {Path(z['path']).name}") for z in base if z["src"] + z["dur"] * z["speed"] > lens[z["path"]] + .02]
@@ -37,7 +40,7 @@ def main():
     for a1, b1 in [(z["at"], z["at"] + z["dur"]) for z in M] + [(T, T)]:
         if a1 - t > .4: bad.append(f"{t:.2f}-{a1:.2f}: no music")
         t = max(t, b1)
-    caps = sorted((z for z in items if z["kind"] == "text_templates"), key=lambda z: z["at"]); labels = sorted((z for z in items if z["kind"] == "texts" and z["dur"] < .6 * T), key=lambda z: z["at"]); fx = [z for z in items if z["kind"] == "audios" and z["volume"] > 0 and z["dur"] <= 5]; fl = [z for z in items if z["photo"] and z["visible"]]
+    caps = sorted((z for z in items if z["kind"] == "text_templates"), key=lambda z: z["at"]); labels = sorted((z for z in items if z["kind"] == "texts" and z["dur"] < .6 * T and not drawn(z)), key=lambda z: z["at"]); fx = [z for z in items if z["kind"] == "audios" and z["volume"] > 0 and z["dur"] <= 5]; fl = [z for z in items if z["photo"] and z["visible"] and not drawn(z)]
     H = json.loads((Path(a.work) / "words.json").read_text(encoding="utf-8")) if a.work and (Path(a.work) / "words.json").exists() else []; off = [f"{c['at']:.2f} \"{c['item'][:20]}\"" for c in caps if H and min(abs(c["at"] - w["s"]) for w in H) > .3]
     if off: bad.append("captions that start away from every heard word: " + ", ".join(off[:6]))
     for u, w in zip(caps, caps[1:]):

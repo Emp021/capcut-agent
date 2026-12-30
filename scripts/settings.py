@@ -20,6 +20,8 @@ to print what the scripts will use.
     exports              CAPCUT_EXPORTS          folder CapCut exports to (publish.py finds the finished file there; default: Desktop)
     hashtags             CAPCUT_HASHTAGS         for the upload text, e.g. "#minecraft #shorts"
     credit               CAPCUT_CREDIT           first line of the description, e.g. "Clip from NAME's stream"
+    channels             (config.json only)      other channels you make clips for: {"clips": {"project": "clips", "hashtags": "#x", "credit": "...", "paid": "#ad"}};
+                                                 a job folder with a file channel.txt that says "clips" uses that project, its own learned style and its text
     zooms                CAPCUT_ZOOMS            true = follow the reference's punch-ins and slow zooms (default), false = none
 """
 import json, os, shutil, sys
@@ -39,6 +41,7 @@ def _get(key, env, default):
 
 CFG = {"vocabulary": _get("vocabulary", "CAPCUT_VOCABULARY", ""), "language": _get("language", "CAPCUT_LANGUAGE", "en"),
        **{k: _get(k, "CAPCUT_" + k.upper(), "") for k in ("channel", "my_channel", "exports", "hashtags", "credit")},
+       "channels": _cfg.get("channels") or {},
        "zooms": str(_get("zooms", "CAPCUT_ZOOMS", True)).lower() not in ("false", "0", "no", "off")}
 SKILL = str(Path(__file__).resolve().parent.parent).replace("\\", "/")   # this skill's folder
 _LOCAL = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")

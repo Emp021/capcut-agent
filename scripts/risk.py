@@ -88,6 +88,26 @@ def print_of(W):
     J = json.loads((W / "cuts.json").read_text(encoding="utf-8")); return [[round(c["start"], 2), round(c["end"], 2), round(c["offset"], 2), c["raw"]] for c in J["cuts"]]
 
 
+def footage(t, cuts):
+    """(raw file, second in it) that is played at t. The lock belongs to the FOOTAGE: after a new cut the same second of the Short can be another moment"""
+    c = next((c for c in cuts if c[0] - .02 <= t < c[1] + .02), None); return (c[3], round(t + c[2], 2)) if c else None
+
+
+def carry(old, was, found, now):
+    """what the user already heard stays heard, but only for the same footage and the same word; a place nobody has heard yet stays open while its footage is in the cut.
+    old / found = places before and now, was / now = the cuts they belong to"""
+    for y in old: y.setdefault("raw", footage(y["at"], was))
+    for x in found: x["raw"] = footage(x["at"], now)
+    near = lambda x, y: x["raw"] and y["raw"] and x["raw"][0] == y["raw"][0] and abs(x["raw"][1] - y["raw"][1]) < .15 and x["level"] == y["level"] and x["where"] == y["where"]
+    for x in found:
+        if any(y.get("ok") and near(x, y) and x["word"] == y["word"] for y in old): x["ok"] = True
+    for y in old:
+        if y.get("ok") or y["level"] not in ("stop", "listen") or not y["raw"] or any(near(x, y) for x in found): continue
+        for a, b, o, r in now:
+            if r == y["raw"][0] and a - .02 <= y["raw"][1] - o < b: found.append(dict(y, at=round(y["raw"][1] - o, 2), kept="nobody has heard it yet")); break
+    return found
+
+
 def gate(W):
     """before saving into CapCut: [] = free, else the reasons"""
     W = Path(W); f = W / "risk_state.json"; s = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
@@ -135,6 +155,7 @@ def main():
         for t in a.ok:
             hit = [x for x in old if abs(x["at"] - t) < .3 and x["level"] in ("stop", "listen")]; [x.update(ok=True) for x in hit]; print(f"{t}: " + (f"{len(hit)} place(s) marked as heard and fine" if hit else "nothing open there"))
         (W / "risk.json").write_text(json.dumps(old, indent=1, ensure_ascii=False), encoding="utf-8"); return
+    was = json.loads((W / "risk_state.json").read_text(encoding="utf-8")).get("cuts", []) if (W / "risk_state.json").exists() else []
     (W / "risk_state.json").unlink(missing_ok=True)
     for name in ("words.json", "words_ref.json"):
         f = W / name
@@ -148,9 +169,8 @@ def main():
     if not a.no_screen:
         hits, n = screen(W.parent, json.loads((W / "cuts.json").read_text(encoding="utf-8")), 1.0 if a.full else 2.0, a.full)
         found += [dict(at=round(t, 2), level=lvl, word=w, where="on screen", line=re.sub(re.escape(w), shown(w), line)[:80]) for t, lvl, w, line in hits]
-    for x in found:                                       # what the user already heard stays heard
-        if any(y.get("ok") and y["level"] == x["level"] and y["where"] == x["where"] and abs(y["at"] - x["at"]) < .15 for y in old): x["ok"] = True
-    (W / "risk_state.json").write_text(json.dumps(dict(full=bool(a.full), cuts=print_of(W))), encoding="utf-8")
+    now = print_of(W); found = carry(old, was, found, now)
+    (W / "risk_state.json").write_text(json.dumps(dict(full=bool(a.full) and U is not None, cuts=now)), encoding="utf-8")      # speech that was never written down = not checked, however often it is tried
     (W / "risk.json").write_text(json.dumps(found, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"checked: speech{f' and {n} pictures of the stream' if n else ' only'}")
     for lvl, say in (("stop", "STOP, a slur: tell the user before building, offer a version without that second"), ("listen", f"LISTEN, somebody speaks and nobody wrote it down (YouTube leaves slurs out without a mark); send the user {lp}"), ("look", "look at / listen to"), ("masked", "hidden word, listen")):

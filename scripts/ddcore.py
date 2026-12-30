@@ -27,6 +27,25 @@ for s in (sys.stdout, sys.stderr):
     except Exception: pass
 
 
+CHANNEL = None
+def use_channel(job):
+    """A job for ANOTHER channel holds a file channel.txt with a name from the settings' "channels": {"clips": {"project": "clips", "hashtags": "...", "credit": "...", "paid": "#ad"}}.
+    That channel has its own CapCut project, its own learned style (_corrections_<name>) and its own upload text, so it can never change the main one."""
+    global CHANNEL, PROJECT, CORRECTIONS
+    job = Path(job); f = next((q / "channel.txt" for q in (job, job.parent) if (q / "channel.txt").is_file()), None)
+    if not f: return
+    name = f.read_text(encoding="utf-8").strip(); c = (CFG.get("channels") or {}).get(name)
+    if c is None: sys.exit(f"{f} says \"{name}\", but the settings have no such channel under \"channels\"")
+    CHANNEL = name; CFG.update({k: v for k, v in c.items() if k in ("hashtags", "credit", "paid", "exports")}); PROJECT = c.get("project", PROJECT); CORRECTIONS = CORRECTIONS.with_name("_corrections_" + re.sub(r"[^\w-]", "", name))
+
+
+for _a in sys.argv[:4]:                                   # the build file, or the job named on the command line, says which channel it is
+    if _a and _a != "-c" and not _a.startswith("--"):
+        for _p in (Path(_a), Path(_a).parent, JOBS / _a):
+            try: use_channel(_p)
+            except (OSError, ValueError): pass
+
+
 def run(cmd, timeout=600, text=False):
     """subprocess.run at below-normal priority with a time limit, so a stuck tool can never hang a job."""
     return subprocess.run([str(c) for c in cmd], stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, creationflags=getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0),
@@ -46,8 +65,11 @@ def youtube_says_stop(text=None):
 
 
 def probe(p):
-    j = json.loads(run([FP, "-v", "error", "-show_entries", "format=duration,start_time:stream=codec_type,codec_name,width,height,r_frame_rate,start_time,duration",
-                        "-of", "json", p], 60, True).stdout or "{}")
+    for limit in (60, 240):                               # another render can keep the processor at 100 % for minutes: ask twice before giving up
+        try: r = run([FP, "-v", "error", "-show_entries", "format=duration,start_time:stream=codec_type,codec_name,width,height,r_frame_rate,start_time,duration", "-of", "json", p], limit, True); break
+        except subprocess.TimeoutExpired:
+            if limit == 240: sys.exit(f"the PC is too busy to read {Path(p).name}. The file is there and nothing has to be downloaded again: run the same command once more when the PC is free")
+    j = json.loads(r.stdout or "{}")
     f = j.get("format", {}); num = lambda v: float(v) if v not in (None, "N/A", "") else 0.0
     out = {"duration": num(f.get("duration")), "start": num(f.get("start_time")), "width": 0, "height": 0, "fps": 0.0, "vcodec": None, "acodec": None, "v_start": 0.0, "a_start": 0.0}
     for s in j.get("streams", []):

@@ -6,7 +6,7 @@
 Short, and checks size, length, black start, bitrate, open slur places and typing mistakes in the title -> `work/upload.md`. Everything under FIX FIRST comes
 before the upload. Read the title aloud yourself too.
 
-**Export settings to tell the user:** the project's size or 1440x2560, bitrate "Higher". CapCut's "recommended" gave 4-6 Mbit/s at 1440p and 60 fps; YouTube
+**Export settings to tell the user with every save (the build prints them):** 2K (1440x2560), 60 fps, H.264, bitrate "Higher" or Customized 24000 kbit/s. CapCut's "recommended" gave 4-6 Mbit/s at 1440p and 60 fps; YouTube
 asks for about 24.
 
 **Rights:** name the creator and link the stream. Music can draw a claim: say which songs are in the video.

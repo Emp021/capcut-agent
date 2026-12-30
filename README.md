@@ -9,6 +9,8 @@ backup before every save.
 
 ## 🆕 What's new in version 3 (27 December 2026)
 
+**3.4 (30 December):** the slur lock has no holes any more, one full-size picture per piece shows a blurred face before you do, other layouts, drawn jokes, and clips for a second channel. [All changes](CHANGELOG.md)
+
 **It no longer needs somebody else's edit to copy.** Give it a stream, and it finds the moment, writes the cut and opens on the best second.
 
 - **Finds the clips in a stream.** It reads what viewers replayed, laughed at and wrote in chat, and lists 30 places with their words.

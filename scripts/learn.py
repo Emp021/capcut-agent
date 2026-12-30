@@ -7,7 +7,7 @@ import argparse, datetime, hashlib, json, os, re, shutil
 from pathlib import Path
 import ddcore as d
 
-SKIP = ("track", "kind", "nested")
+SKIP = ("track", "kind", "nested", "draw")
 
 
 def timeline(c, at0=0.0, src0=0.0, end=1e9, nested=False, outer=None):
@@ -25,17 +25,18 @@ def timeline(c, at0=0.0, src0=0.0, end=1e9, nested=False, outer=None):
                 cl = s.get("clip") or {}; o = cl.get("scale", {}).get("x", 1); ox, oy = cl.get("transform", {}).get("x", 0), cl.get("transform", {}).get("y", 0); inner = timeline(sub["draft"], a - src0 + at0, src.get("start", 0) / 1e6, n, True, by)
                 for z in inner: z.update(order=ti + z["order"] / 100, volume=round(z["volume"] * s.get("volume", 1), 3), scale=round(z["scale"] * o, 4), x=round(z["x"] * o + ox, 4), y=round(z["y"] * o + oy, 4), alpha=round(z["alpha"] * cl.get("alpha", 1), 2), visible=z["visible"] and s.get("visible", True))
                 out += inner; continue
-            text, colors, box = None, None, None
+            text, colors, box, draw = None, None, None, None
             if k == "text_templates": text = json.loads(by[m["text_info_resources"][0]["text_material_id"]][1]["content"])["text"]
             elif k == "texts":
                 j = json.loads(m["content"]); text = j["text"]; box = round(m.get("fixed_width") or -1)      # the text box: widened by hand = the text had broken onto two lines
                 colors = "/".join("%02x%02x%02x" % tuple(int(round(v * 255)) for v in st["fill"]["content"]["solid"]["color"]) for st in j["styles"] if st.get("fill", {}).get("content", {}).get("solid"))
+            if k in ("texts", "text_templates"): draw = by[m["text_info_resources"][0]["text_material_id"]][1] if k == "text_templates" else m      # font, colours and border as they are, for preview.py
             cl = s.get("clip") or {}; p = re.sub(r"^##_draftpath_placeholder_[^#]*_##", lambda _: (d.DRAFTS / d.PROJECT).as_posix(), m.get("path") or "")      # CapCut's own way to say "project folder"
             out.append(dict(track=t.get("name") or t["type"], order=ti, kind=k, nested=nested, at=round(a - src0 + at0, 3), dur=round(n, 3), src=round(src.get("start", 0) / 1e6 + lead * s.get("speed", 1), 3), speed=round(s.get("speed", 1) or 1, 3),
                             item=text if text is not None else os.path.basename(p), path=p, photo=m.get("type") == "photo", colors=colors, volume=round(s.get("volume", 1), 3), x=round(cl.get("transform", {}).get("x", 0), 4), y=round(cl.get("transform", {}).get("y", 0), 4),
                             scale=round(cl.get("scale", {}).get("x", 1), 4), alpha=round(cl.get("alpha", 1), 2), rotation=round(cl.get("rotation", 0) or 0, 1), visible=s.get("visible", True), crop=m.get("crop") if k == "videos" else None,
                             anim=str([(z.get("name"), round(z["duration"] / 1e6, 2)) for q, v in refs if q == "material_animations" for z in v.get("animations", [])]) if k != "text_templates" else "",
-                            box=box, effects=str(sorted(v.get("name", "") for q, v in refs if q in ("video_effects", "effects", "transitions"))), keyframes=s.get("common_keyframes") or []))
+                            box=box, draw=draw, effects=str(sorted(v.get("name", "") for q, v in refs if q in ("video_effects", "effects", "transitions"))), keyframes=s.get("common_keyframes") or []))
     return out
 
 

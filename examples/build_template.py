@@ -13,9 +13,11 @@ k.captions("""paste work/captions.txt here (every {a=b?} and ?? decided), | = ne
 k.headline(("Red Word", RED), (" White Words ", WHITE), ("Orange Word", ORANGE))      # on-screen text is always ONE line; too long = smaller by itself
 # k.annotation(0, 1.3, ("*Doing ", WHITE), ("Something", RED), ("*", WHITE))
 # k.flash(8.63); k.sfx(8.63, "vine-boom")     # flash and sound on the same frame; strength, length and volume = the user's latest
+# import overlays as o; k.overlay(o.arrow("THIEF", at=(545, 1200)), 4.0, 1.5)     # also o.poster, o.stamp, o.counter; a sound on the same frame
+# k.ad()                                      # only a paid clip: #ad from the first second
 # k.song("Chopin Nocturne", start=0.0, song_time=0.0, volume=.12)
 k.review(                                         # every part of the skill gets an answer, or nothing is saved ("no: why" = this clip does not need it); the list: scripts/parts.json
     story="", hook="", looked="",                 # always: the story in one sentence; the opening and why it won; what you saw on the preview at every cut, label and flash
-    payoff="", flash="", funny="", label="", event="", seen="")
+    payoff="", flash="", funny="", label="", event="", seen="", drawn="")
 # k.fine("part of a line under NEEDS A LOOK", "why it is right as it is")
 k.finish(save="--save" in sys.argv, compound="--flat" not in sys.argv)

@@ -18,7 +18,10 @@ SHOUT = re.compile(r"\b(oh my (?:god|gosh)|what the|no way|what\?+|bro what|are 
 FUN = re.compile(r"\b(?:l+o+l+|lma+o+|lmf\w*|x+d+|(?:ha){2,}h?|ah?ha\w*ha\w*|bruh+|omg+|no way|wtf|dead|w{3,}|l{3,}|clip(?: it)?|rip|crazy|insane)\b|loudly_crying|skull|joy|rofl", re.I)
 
 
-def vid(u): m = re.search(r"(?:v=|live/|youtu\.be/|shorts/|^)([\w-]{11})(?:[&?#/]|$)", u); return m.group(1) if m else sys.exit(f"not a YouTube link: {u}")
+def vid(u, must=True):
+    """YouTube's id of a link. must=False: None for another site (Twitch ...), whose footage works too, only without YouTube's captions"""
+    m = re.search(r"(?:v=|live/|youtu\.be/|shorts/|^)([\w-]{11})(?:[&?#/]|$)", u) if must or not re.search(r"://(?!(?:www\.|m\.)?youtu)", u or "") else None
+    return m.group(1) if m else sys.exit(f"not a YouTube link: {u}") if must else None
 def hms(t): t = int(max(0, t)); return f"{t // 3600}:{t // 60 % 60:02d}:{t % 60:02d}"
 
 
@@ -95,7 +98,7 @@ def pick(score, k, gap=75):
 def used():
     out = []
     for f in d.JOBS.glob("*/job.json"):
-        try: j = json.loads(f.read_text(encoding="utf-8")); out.append((vid(j["stream"]), j["start"], j["end"], f.parent.name))
+        try: j = json.loads(f.read_text(encoding="utf-8")); v = vid(j["stream"], False); out += [(v, j["start"], j["end"], f.parent.name)] if v else []
         except (KeyError, ValueError): pass
     return out
 

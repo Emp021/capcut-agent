@@ -51,7 +51,7 @@ def plan(J):
         l["s"], l["e"] = edges(e, l["words"], prv, nxt); l["text"] = " ".join(w["w"] for w in l["words"]); l["loud"] = float(np.quantile(e[int(l["s"] * 100):int(l["e"] * 100) + 1], .8))
     import ytwords
     holes = [(r, a, b) for r in range(len(raws)) for a, b in ytwords.unwritten(d.audio(raws[r], SR), [w for w in H if w["raw"] == r])]      # speech nobody wrote down: a slur looks like this
-    dark = [d.picture_from(r) for r in raws]
+    dark = [d.picture_from(r) for r in raws]; who = speakers(raws, lines)
     mid = float(np.median([l["loud"] for l in lines])) if lines else -30; out = [f"# {J.name}: {sum(c['end'] - c['start'] for c in cuts):.0f} s of stream, {len(lines)} lines", "seconds are seconds of the raw file", ""]
     for i, l in enumerate(lines, 1):
         a = lines[i - 2]["e"] if i > 1 and lines[i - 2]["raw"] == l["raw"] else 0; gap = l["s"] - a
@@ -60,8 +60,8 @@ def plan(J):
             out.append(f"      ... {gap:.1f} s without words" + (f", {', '.join(n)}" if n else "") + (", LOUD: listen, look" if busy else ""))
         bad = {(k, shown(w)) for k, w in scan(l["text"])}; txt = " ".join(shown(w["w"]) if any(k == "stop" for k, _ in scan(w["w"])) else w["w"] for w in l["words"])
         if l["s"] < dark[l["raw"]] - .04: out.append(f"{i:3d}  -- no picture yet, cannot be used (the picture starts at {dark[l['raw']]:.1f} s): {txt[:60]}"); continue
-        out.append(f"{i:3d}  {'r' + str(l['raw']) + ' ' if len(raws) > 1 else ''}{l['s']:6.2f}-{l['e']:6.2f}  {l['e'] - l['s']:4.1f} s  {'!' if l['loud'] > mid + 5 else ' '} {txt}" + (f"   << {', '.join(f'{w} ({k})' for k, w in sorted(bad))}" if bad else "") + "".join(f"   << !! SPEECH NOBODY WROTE DOWN at {a:.1f}-{b:.1f}: listen before using this line" for r, a, b in holes if r == l["raw"] and a < l["e"] and b > l["s"]))
-    out += ["", "! = clearly louder than usual.  Next: owncut.py cut <job> \"<choice>\""]; (W / "PLAN.md").write_text("\n".join(out), encoding="utf-8"); (R / "lines.json").write_text(json.dumps(dict(raws=[str(r) for r in raws], lines=lines), ensure_ascii=False), encoding="utf-8"); print("\n".join(out))
+        out.append(f"{i:3d}  {'r' + str(l['raw']) + ' ' if len(raws) > 1 else ''}{l['s']:6.2f}-{l['e']:6.2f}  {l['e'] - l['s']:4.1f} s  {who[i - 1]:5s} {'!' if l['loud'] > mid + 5 else ' '} {txt}" + (f"   << {', '.join(f'{w} ({k})' for k, w in sorted(bad))}" if bad else "") + "".join(f"   << !! SPEECH NOBODY WROTE DOWN at {a:.1f}-{b:.1f}: listen before using this line" for r, a, b in holes if r == l["raw"] and a < l["e"] and b > l["s"]))
+    out += ["", "! = clearly louder than usual.  HIM = most likely the streamer, other = a player in the game, ? = cannot be told. It is a guess from left and right sound: before a line carries the story, check in the picture who says it and who does it.  Next: owncut.py cut <job> \"<choice>\""]; (W / "PLAN.md").write_text("\n".join(out), encoding="utf-8"); (R / "lines.json").write_text(json.dumps(dict(raws=[str(r) for r in raws], lines=lines), ensure_ascii=False), encoding="utf-8"); print("\n".join(out))
 
 
 def from_youtube(J, R, cuts, raws, most=30):
@@ -78,11 +78,25 @@ def from_youtube(J, R, cuts, raws, most=30):
     (R / "words.json").write_text(json.dumps([dict(w, cut=False) for w in Y], ensure_ascii=False), encoding="utf-8"); return True
 
 
+def speakers(raws, lines):
+    """a guess for every line. The streamer's microphone is loud and exactly in the middle; players inside the game are quieter and off to a side
+    (measured 2026-12-30). "HIM" = most likely the streamer, "other" = a player, "?" = cannot be told: look who has the speaker icon in the picture"""
+    X = {}
+    for r in {l["raw"] for l in lines}:
+        b = d.run([d.FF, "-v", "error", "-i", raws[r], "-vn", "-af", "highpass=f=150,lowpass=f=4000", "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"]).stdout; X[r] = np.frombuffer(b[:len(b) // 8 * 8], np.float32).reshape(-1, 2)
+    lv = lambda x: 10 * np.log10(float(np.mean(np.square(x, dtype=np.float64))) + 1e-12); M = []
+    for l in lines: q = X[l["raw"]][int(l["s"] * SR):int(l["e"] * SR)]; m = lv(q.mean(1)) if len(q) > 100 else -90; M.append((m, lv((q[:, 0] - q[:, 1]) / 2) - m if len(q) > 100 else 0))
+    if not M or np.median([s for _, s in M]) < -45: return ["?"] * len(lines)      # a mono recording says nothing about sides
+    top = float(np.quantile([m for m, _ in M], .9)); return ["HIM" if s < -18 and m > top - 8 else "other" if s > -14 else "?" for m, s in M]
+
+
 def laughs(J, raws, H):
     """[(raw, second, tag)] from YouTube's captions, moved onto the raw clock with the words both lists share"""
     try:
         import moments as M
-        v = M.vid(json.loads((J / "job.json").read_text(encoding="utf-8"))["stream"]); D = d.JOBS / "_streams" / v
+        v = M.vid(json.loads((J / "job.json").read_text(encoding="utf-8"))["stream"], False)
+        if not v: return []
+        D = d.JOBS / "_streams" / v
         if not (D / "s.info.json").exists(): return []
         _, Y = M.get(v, D); out = []
         for i, r in enumerate(raws):
@@ -163,6 +177,12 @@ def cut(J, text, final=False):
         if j:                                             # between our last word and the word after it; "+1.5" reaches further, but never into that word
             g = L[j - 1]["words"][-1]["s"]; nx = min([s for s in other if s > g + .01] or [len(e) / 100]); hi = nx + .02 if nx - q[2] < .25 else nx - .05
             q[2] = quiet(e, min(q[2] + .04, hi - .02), max(g + .12, min(q[2], hi) - .12), min(hi, q[2] + KEEP / 2 + .05)) if q[2] < nx else max(g + .15, q[2])
+    loud = []                                             # edges given by hand (@a-b) are laid where they were asked, so say what is cut there
+    for r, a, b, i in part:
+        for t, side, at, away in ((a, "starts", i[0], -1), (b, "ends", i[-1], 1)):
+            if at: continue
+            e = E[r]; near = e[int(max(0, t - 1.5) * 100):int((t + 1.5) * 100) + 1]; k = int(t * 100); here = float(e[max(0, k - 2):k + 3].mean()) if k < len(e) else -90; lo, hi = (float(np.quantile(near, q)) for q in (.1, .85)) if len(near) else (-90, -90)
+            if here > lo + .5 * (hi - lo) and hi - lo > 6: z = quiet(e, t + away * .12, t - (.35 if away < 0 else .05), t + (.35 if away > 0 else .05)); loud.append(f"the piece {side} at raw {t:.2f} in loud sound ({here:.0f} dB, quiet there is {lo:.0f}): a word may be cut. Quieter: {z:.2f}")
     C, t = [], 0; dark = [d.picture_from(r) for r in raws]
     for r, a, b, i in part:
         if a < dark[r] - .04: sys.exit(f"raw {a:.1f}-{b:.1f}: this file has no picture before {dark[r]:.1f} s, it would be black. Choose later lines, or run job.py again with an earlier --start")
@@ -184,7 +204,7 @@ def cut(J, text, final=False):
     if T < 15: say.append(f"only {T:.0f} s")
     if H and H[0]["s"] > .8: say.append(f"first word at {H[0]['s']:.1f} s, it should come within 0.8 s (or open on something to see)")
     if H and T - H[-1]["e"] > 1.2: say.append(f"{T - H[-1]['e']:.1f} s after the last word: keep only a reaction")
-    say += opening(H, C)
+    say += loud + opening(H, C)
     gaps = [(a["e"], b["s"] - a["e"]) for a, b in zip(H, H[1:]) if b["s"] - a["e"] > .8]
     if len(gaps) > 4: say.append(f"{len(gaps)} pauses over 0.8 s: " + ", ".join(f"{g:.1f} s at {t:.1f}" for t, g in gaps))
     [say.append(f"piece at {c['start']:.1f} lasts only {c['end'] - c['start']:.2f} s") for c in C if c["end"] - c["start"] < .45]

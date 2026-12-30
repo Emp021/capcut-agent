@@ -38,7 +38,8 @@ def heard_lists(job):
     H = json.loads((W / "words.json").read_text(encoding="utf-8")); out.append(H)
     if any(h.get("yt") for h in H) or not (Path(job) / "job.json").exists() or not (W / "cuts.json").exists(): return out
     import moments as M
-    if not (d.JOBS / "_streams" / M.vid(json.loads((Path(job) / "job.json").read_text(encoding="utf-8"))["stream"]) / "s.info.json").exists(): return out
+    v = M.vid(json.loads((Path(job) / "job.json").read_text(encoding="utf-8"))["stream"], False)
+    if not v or not (d.JOBS / "_streams" / v / "s.info.json").exists(): return out
     yt, _ = ytwords.stream_words(job)
     if yt: Y, _ = ytwords.lay(json.loads((W / "cuts.json").read_text(encoding="utf-8")), H, yt); out += [Y] if Y else []
     return out

@@ -1,5 +1,25 @@
 # Changelog
 
+## Version 3.4 (30 December 2026)
+
+Repairs from real edits: two holes in the lock that stops slurs, and everything that let a blurred picture through.
+
+**Fixed**
+- **The slur lock could open by itself.** Speech that was never written down stopped only the first save, not the second. A place you had approved by ear stayed approved by its second in the Short, so after a new
+  cut other footage could pass. A place nobody had heard could vanish after a new cut. Now every approval belongs to the footage and the word, and an unheard place stays open while its footage is in the cut.
+- **YouTube's break is said in words.** `streams.py` said "not ready yet" when YouTube had refused; now it says so and asks nothing more.
+- A busy computer no longer stops a finished download; overlapping sounds go to a second layer; the preview has no black pictures at cuts and shows the real fonts, colours and borders.
+- A recording from another site than YouTube works (without YouTube's captions, our own listening is used).
+
+**New**
+- **One full-size picture per piece** (`work/full/`) with every build, and `--full` for the whole preview. The build says how much each layer is enlarged; over 2.5 times the save is refused.
+- `k.boxes()` for other layouts, `k.overlay()` with drawn jokes, `k.ad()` for paid clips, and **channels**: clips for another channel get their own project, learned style and upload text.
+- The plan says who most likely speaks, and warns when a hand-given cut goes through a loud word. An unfinished song search or a typing mistake on screen stops the save. The export settings are said with every save.
+
+**Known limits:** who speaks is a guess from left and right sound. The new layout, the drawn jokes and the channels were tested on invented footage and on copies of a project, not yet opened in CapCut. Only webcam-over-gameplay layouts are covered.
+
+**To update:** replace the skill folder. `stock.py seen` now wants a word on who does it, and the review asks for one more part (`drawn`).
+
 ## Version 3.3 (28 December 2026)
 
 A check of our own finished edits showed parts that were there and never used, and a strict check whose findings did not stop a save.

@@ -178,7 +178,7 @@ class Draft:
             if isinstance(v, list): c["keyframes"][k] = []
         if isinstance(c.get("relationships"), list): c["relationships"] = []
         if c.get("time_marks"): c["time_marks"] = None
-        print(f"timeline emptied for the new video: {n} old clips removed" + (f", {comp} compound" if comp else "")) if n else None
+        print(f"starting from an empty timeline, in memory only: the {n} clips in the CapCut project are untouched until --save") if n else None
 
     def add_track(self, kind, name):
         base = self.t_ttrack if kind == "text" else self.t_vtrack
@@ -392,6 +392,11 @@ class Draft:
                 if m["id"] in shell: continue
                 f = re.sub(r"^##_draftpath_placeholder_[^#]*_##", lambda _: self.dir.as_posix(), m.get("path") or "").replace("\\", "/")
                 if not f or not Path(f).exists(): raise RuntimeError(f"{kind} material without a real file: {m.get('path')!r}")
+        for t in c["tracks"] if not revision else []:     # two clips at the same time on one layer: CapCut repairs that in its own way, or drops one
+            if t["type"] not in ("audio", "video"): continue
+            L = sorted((s["target_timerange"]["start"], s["target_timerange"]["start"] + s["target_timerange"]["duration"]) for s in t["segments"])
+            for (a, b), (x, y) in zip(L, L[1:]):
+                if b > x + 1500: raise RuntimeError(f"layer \"{t['name']}\": two clips at once at {x / US:.2f} s (the first one ends at {b / US:.2f}): shorten it or put one on another layer")
         c["duration"] = max([s["target_timerange"]["start"] + s["target_timerange"]["duration"] for t in c["tracks"] for s in t["segments"]] or [0])
         if c["duration"] > 40 * US: print(f"NOTE: {c['duration'] / US:.1f} s long. Edits up to 40 s did clearly better on the channel these rules come from (small sample). A hint, not a rule.")
         return c

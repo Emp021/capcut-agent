@@ -5,7 +5,8 @@ stock.py feed               the next older stream to read (saved ones first); wr
 stock.py add clips.json     put clips in, each with its cut on paper; a clip that fails a check is refused, with the reason
 stock.py read <stream>      this stream was read to the end, do not offer it again
 stock.py look <id>          a small copy of just this part + contact sheets, to SEE the clip before it is edited (a few MB, not the full download)
-stock.py used|drop|seen <id> ["note"]     made into a video / thrown out / the picture was looked at and is fine
+stock.py used|drop <id> ["note"]          made into a video / thrown out
+stock.py seen <id> "who does what"        the picture was looked at and is fine; say who does it as the PICTURE shows (the captions have no names)
 stock.py taste              which kind of clip does well on YOUR channel (results.py's numbers); it moves clips up and down in the order
 stock.py label <Short id> <kind>          tell it what kind an older Short was; Shorts made from the stock are labelled by themselves
 Kinds: evil (does something cheeky or mean to a player), fail (somebody fails, a quick challenge), caught (a cheater or trapper is found out),
@@ -160,7 +161,9 @@ def main(a):
     if a[0] in ("used", "drop", "seen", "look") and len(a) > 1:
         c = next((c for c in S["clips"] if c["id"] == a[1]), None) or sys.exit(f"no clip {a[1]}")
         if a[0] == "look": return look(c)
-        if a[0] == "seen": c["seen"] = True
+        if a[0] == "seen":
+            if len(a) < 3 or len(a[2].split()) < 3: sys.exit(f"who does it? The captions have no names and were wrong before. Look at the frames around the main moment, then: stock.py seen {a[1]} \"<who does what, as the picture shows>\"")
+            c["seen"] = True
         else: c.update(state="used" if a[0] == "used" else "dropped", when=time.time())
         if len(a) > 2: c["note"] = a[2]
         save(S); return print(f"{c['id']} {c['title']}: {c['state']}{', picture looked at' if c.get('seen') else ''}")

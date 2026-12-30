@@ -38,7 +38,7 @@ def main():
     except Exception as e: print(f"(upload check of the last export left out: {e})")
     if a.ref or a.stream:
         r = subprocess.run([d.PY, "-X", "utf8", HERE / "fetch_clips.py", "--out", J.resolve(), *[x for k in ("ref", "stream", "start", "end", "cookies") if getattr(a, k) for x in ("--" + k, getattr(a, k))]], cwd=J, env=env)
-        if r.returncode: sys.exit("download step failed, see above")
+        if r.returncode: sys.exit("the download step did not finish, see above. What is already on disk is kept: run the same command again and it goes on from there")
         if a.stream and a.start and a.end:
             from fetch_clips import secs
             (J / "job.json").write_text(json.dumps(dict(stream=a.stream, ref=a.ref, start=secs(a.start), end=secs(a.end)), indent=1), encoding="utf-8")      # for YouTube's captions, and so moments.py knows this part is used

@@ -61,7 +61,9 @@ def stream_words(job):
     f = next((p / "job.json" for p in (Path(job), Path(job).parent) if (p / "job.json").exists()), Path(job) / "job.json")      # work/raw of an own cut lies one level deeper
     if not f.exists(): return None, "no job.json with the stream's link"
     import moments as M
-    v = M.vid(json.loads(f.read_text(encoding="utf-8"))["stream"]); D = d.JOBS / "_streams" / v; D.mkdir(parents=True, exist_ok=True)
+    v = M.vid(json.loads(f.read_text(encoding="utf-8"))["stream"], False)
+    if not v: return None, "the recording is not on YouTube, so there are no captions to take: our own listening is used"
+    D = d.JOBS / "_streams" / v; D.mkdir(parents=True, exist_ok=True)
     try: _, W = M.get(v, D)
     except (SystemExit, Exception) as e: return None, f"YouTube gave nothing ({str(e)[:80]})"
     out = [(t + i * .12, q) for t, w in W for i, q in enumerate(w.replace(">>", " ").split()) if not q.startswith("[") or "__" in q]; return (out, "") if out else (None, "this stream has no captions yet")

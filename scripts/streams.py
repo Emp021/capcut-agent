@@ -15,7 +15,7 @@ def newest(n=8):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--days", type=float, default=4); ap.add_argument("--all", action="store_true"); a = ap.parse_args(); D = d.JOBS / "_streams"; D.mkdir(parents=True, exist_ok=True); f = D / "seen.json"; first = not f.exists(); S = {} if first else json.loads(f.read_text(encoding="utf-8")); now = time.time(); L = newest(); done, wait = [], []
+    ap = argparse.ArgumentParser(); ap.add_argument("--days", type=float, default=4); ap.add_argument("--all", action="store_true"); a = ap.parse_args(); D = d.JOBS / "_streams"; D.mkdir(parents=True, exist_ok=True); f = D / "seen.json"; first = not f.exists(); S = {} if first else json.loads(f.read_text(encoding="utf-8")); now = time.time(); L = newest(); done, wait, stop = [], [], None
     for i, (v, dur, live, title) in enumerate(L):
         if live in ("is_live", "is_upcoming") or dur in ("NA", "None") or float(dur) < 1800: continue
         s = S.setdefault(v, dict(first=now, state="old" if first else "new"))
@@ -27,9 +27,10 @@ def main():
             p, rows, took = ideas(v, redo=True); s["state"] = "done"; done.append((v, title, str(p), len(rows)))
         except SystemExit as e: wait.append((v, title, str(e)))
         except Exception as e: wait.append((v, title, f"{type(e).__name__}: {str(e)[:120]}"))
-        f.write_text(json.dumps(S, indent=1), encoding="utf-8")
+        f.write_text(json.dumps(S, indent=1), encoding="utf-8"); stop = d.youtube_says_stop()
+        if stop: wait = [w if w[0] != v else (v, title, "asked again after the break") for w in wait]; break      # not one more question today
     f.write_text(json.dumps(S, indent=1), encoding="utf-8")
-    out = [f"NEW STREAM: {t} https://www.youtube.com/watch?v={v}\n  read {p} ({n} places)" for v, t, p, n in done] + [f"not ready yet: {t} {v} ({w})" for v, t, w in wait] or ["no new stream" + (f"; first run, {len(S)} older streams noted" if first else "")]
+    out = ([stop + "\nThe channel itself is fine. Ask YouTube nothing more in this run."] if stop else []) + [f"NEW STREAM: {t} https://www.youtube.com/watch?v={v}\n  read {p} ({n} places)" for v, t, p, n in done] + [f"not ready yet: {t} {v} ({w})" for v, t, w in wait] or ["no new stream" + (f"; first run, {len(S)} older streams noted" if first else "")]
     (D / "NEW.md").write_text("\n".join(out), encoding="utf-8"); print("\n".join(out))
 
 

@@ -57,6 +57,44 @@ class Kit:
         return m[0].as_posix()
 
     # ---- picture
+    def shot(self, raw_second, raw=0, box=None):
+        """one real frame of the raw as a picture (for a poster); box = (left, top, width, height) in raw pixels"""
+        from PIL import Image
+        r = self.J["raws"][raw]; P = d.probe(r); im = Image.fromarray(d.frame(r, raw_second, size=(P["width"], P["height"]))); return im.crop((box[0], box[1], box[0] + box[2], box[1] + box[3])) if box else im
+
+    def overlay(self, picture, at, dur, layer="Overlays"):
+        """a drawn picture over the video, no fade: from overlays.py (arrow, poster, stamp, counter) or the path of a see-through 1080x1920 PNG"""
+        if not isinstance(picture, (str, Path)):
+            o = self.work / "overlays"; o.mkdir(exist_ok=True); p = o / f"{zlib.crc32(picture.tobytes()):08x}.png"; p.exists() or picture.save(p); picture = p
+        free = lambda n: n not in self.tr or all(at + dur <= s["target_timerange"]["start"] / 1e6 + .002 or at >= (s["target_timerange"]["start"] + s["target_timerange"]["duration"]) / 1e6 - .002 for s in self.tr[n]["segments"])
+        name = next(n for n in [layer] + [f"{layer} {i}" for i in range(2, 9)] if free(n)); s = self.d.add_styled("flash_red", self.track("video", name), at, dur, path=Path(picture).as_posix(), **FULL); s["clip"]["alpha"] = 1.0
+        an = {m["id"] for m in self.d.content["materials"].get("material_animations", [])}; s["extra_material_refs"] = [r for r in s["extra_material_refs"] if r not in an]; return s
+
+    def boxes(self, face, game, seam=800):
+        """another layout than the usual one, measured on a raw frame: face = (left, top, width) of the webcam piece, game = (left, top, width) of the game piece, in raw pixels; seam = canvas y between them.
+        The game is cut out with ffmpeg, so nothing outside its box (a logo, the chat, a friends list) can get into the picture. Instead of base()"""
+        P = [d.probe(r) for r in self.J["raws"]]; f = 1080 / face[2]; low = 1920 - seam; gw = game[2]; gh = round(gw * low / 1080 / 2) * 2; F, G = self.track("video", "Facecam"), self.track("video", "Gameplay"); CO = {}; self.assets.mkdir(parents=True, exist_ok=True)
+        if (seam / f) + face[1] > P[0]["height"] or game[1] + gh > P[0]["height"] or max(game[0] + gw, face[0] + face[2]) > P[0]["width"] or min(*face, *game) < 0: raise SystemExit(f"these boxes leave the raw picture ({P[0]['width']}x{P[0]['height']}): the game box needs {gw}x{gh}, the webcam {face[2]}x{seam / f:.0f}")
+        for c in self.cuts:
+            raw = str(self.J["raws"][c["raw"]]).replace("\\", "/"); w, h = P[c["raw"]]["width"], P[c["raw"]]["height"]; a, b = (round(c[q] * 30) / 30 for q in ("start", "end")); src = c["start"] + c["offset"]
+            self.d.add_video(F, raw, a, b - a, src, volume=1.0, scale=f * w / 1080 if w * 1920 >= h * 1080 else f * h / 1920, x=((w / 2 - face[0]) * f - 540) / 540, y=(960 - (h / 2 - face[1]) * f) / 960)
+            out = self.assets / f"game_{zlib.crc32(repr((raw, round(src, 3), round(b - a, 3), game, seam)).encode()):08x}.mp4"
+            if not out.exists():
+                r = d.run([d.FF, "-v", "error", "-y", "-ss", f"{src:.4f}", "-t", f"{b - a + .3:.3f}", "-i", raw, "-an", "-vf", f"crop={gw}:{gh}:{game[0]}:{game[1]},setpts=PTS-STARTPTS", "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", out], 600, True)
+                if r.returncode: raise RuntimeError("the game cut-out failed: " + r.stderr[-400:])
+            self.d.add_video(G, out.as_posix(), a, b - a, 0.0, volume=0.0, scale=1.0, x=0.0, y=(960 - (seam + low / 2)) / 960); CO[out.as_posix()] = [raw, src]
+        (self.work / "cutouts.json").write_text(json.dumps(CO, indent=1), encoding="utf-8")
+
+    def enlarged(self):
+        """how many times the raw picture is blown up on each layer. Approved Shorts: 1.8 (1440p) and 2.4; "nearly unwatchable": 3.2 (1080p, 29 Dec 2026)"""
+        from learn import timeline
+        size, out = {}, {}
+        for z in timeline(self.d.content):
+            if z["kind"] != "videos" or z["photo"] or not z["visible"]: continue
+            if z["path"] not in size: P = d.probe(z["path"]); size[z["path"]] = min(1080 / max(1, P["width"]), 1920 / max(1, P["height"]))
+            out[z["track"]] = max(out.get(z["track"], 0), size[z["path"]] * z["scale"])
+        return out
+
     def base(self, mute=(), cuts=None, zoom=None):
         """webcam + gameplay for every slice. mute = [(from, to)] on the timeline: picture stays, the stream's sound is off.
         A slice the reference fast-forwards: k.cuts[i]["speed"] = 11 before base() (measured rate; its sound goes off by itself).
@@ -127,6 +165,10 @@ class Kit:
 
     def annotation(self, at, dur, *runs, role="annotation", **kw): kw.setdefault("y", LABEL_Y[role]) if role in LABEL_Y else None; runs = recolour(role, self._star(runs)); s = self.d.add_styled(role, self.track("text", "Annotations"), at, dur, runs=list(runs), **kw); self._grow(s, role); return self.d.one_line(s, role)
 
+    def ad(self, text=None, at=0.0, dur=5.0, x=-.78, y=.93, scale=.7207):
+        """the paid mark, small in the corner, from the first second. On a layer of its own, so its place is never learned as the place of other labels"""
+        return self.d.add_styled("sfx_label", self.track("text", "Ad"), at, dur, runs=[(text or d.CFG.get("paid") or "#ad", WHITE)], x=x, y=y, scale=scale)
+
     @staticmethod
     def _star(runs):
         """the closing * takes the colour of the word before it (the user recoloured it by hand twice, 2026-12-25 and 26)"""
@@ -182,7 +224,10 @@ class Kit:
         f = self.file(name); volume = mine("sound." + Path(f).name) if volume is None else volume
         if volume is None: volume = next((v for w, v in START_VOLUME if w in Path(f).name.lower()), None)
         if volume is None: raise SystemExit(f"{Path(f).name}: never used before, give a volume (table in SKILL.md)")
-        src = self._onset(f, at) if src is None else src; return self.d.add_audio(self.track("audio", track), f, at, dur or 1.6, src, volume)
+        src = self._onset(f, at) if src is None else src; import capdraft; n = min(dur or 1.6, max(.05, capdraft.probe(f)[0] - src)); free = lambda q: q not in self.tr or all(at + n <= s["target_timerange"]["start"] / 1e6 + .001 or at >= (s["target_timerange"]["start"] + s["target_timerange"]["duration"]) / 1e6 - .001 for s in self.tr[q]["segments"])
+        name = next(q for q in [track] + [f"SFX {i}" for i in range(2, 9)] if free(q))
+        if name != track: print(f"  {Path(f).name} at {at:.2f} s: another sound still plays there, so it lies on the layer \"{name}\"")
+        return self.d.add_audio(self.track("audio", name), f, at, n, src, volume)
 
     def _onset(self, f, at):
         p = self.work / "sounds.json"; e = next((e for e in json.loads(p.read_text(encoding="utf-8"))["effects"] if e["file"] == Path(f).name and abs(e["at"] - at) < .12), None) if p.exists() else None
@@ -218,14 +263,22 @@ class Kit:
             if not s: left.append(f"{n}: not decided. When {p['when']}: {p['how']}. Else {n}=\"no: why\"")
             elif m and len(m[1].split()) < 3: left.append(f"{n}: say why this clip does not need it")
             elif not m and p["proof"] and not re.search(p["proof"], code): left.append(f"{n}: you said \"{s[:50]}\", but build.py has nothing of it")
-        ok = getattr(self, "okay", []); bad = [l.strip() for l in out.split("NEEDS A LOOK", 1)[1].splitlines()[1:] if l.strip()] if "NEEDS A LOOK" in out else []
+        import publish
+        from learn import timeline
+        T = timeline(self.d.content); extra = [f"typing mistake on screen: {x}" for z in T if z["kind"] == "texts" for x in publish.typos(z["item"])]; big = self.enlarged(); print("enlarged: " + ", ".join(f"{n} {v:.2f} times" for n, v in big.items()) + ("   (over 2: look at the full-size pictures)" if max(big.values(), default=0) > 2 else ""))
+        extra += [f"picture enlarged {v:.1f} times on {n}: it will look blurred. A better copy of the stream (1440p), a wider box, or a smaller window" for n, v in big.items() if v > 2.5]
+        s = self.work / "sounds.json"; s = json.loads(s.read_text(encoding="utf-8")).get("shazam_requests", {}).get("state", "complete") if s.exists() else "complete"
+        if s not in ("complete", "not asked"): extra.append(f"song search not finished ({s}): run sounds.py again later, a song may have been missed")
+        if d.CFG.get("paid") and not any(z["track"] == "Ad" and z["at"] < .5 for z in T): extra.append(f"paid clip without its mark: k.ad() puts {d.CFG['paid']} on screen from the first second")
+        ok = getattr(self, "okay", []); bad = [l.strip() for l in out.split("NEEDS A LOOK", 1)[1].splitlines()[1:] if l.strip()] if "NEEDS A LOOK" in out else []; bad += extra
         return left + [f"check: {l}   (repair it, or k.fine(\"part of this line\", \"why it is right\"))" for l in bad if not any(a in l and len(w.split()) >= 3 for a, w in ok)]
 
     def finish(self, save=False, preview=True, compound=True):
         """webcam + gameplay arrive in CapCut as one compound clip, ready for HD enhance (proven in CapCut 2026-12-27; compound.py). The preview and
         the check run on the open version first. compound=False: two open layers, only if CapCut ever shows the compound empty."""
         f = self.d.export_json(self.work / "draft.json"); self.silence(); [print(f"!! the user deleted this in {len(v)} videos in a row: {n} - leave it out, or say why it is here") for n, v in habits().items()]; me = Path(__file__).parent; P = []
-        if preview: P.append(subprocess.Popen([d.PY, "-X", "utf8", me / "preview.py", f, self.ref or "none", self.work / "preview.mp4"]))
+        if preview: P.append(subprocess.Popen([d.PY, "-X", "utf8", me / "preview.py", f, self.ref or "none", self.work / "preview.mp4", *(["--full"] if "--full" in sys.argv else [])]))
+        if preview: P.append(subprocess.Popen([d.PY, "-X", "utf8", me / "preview.py", f, "--stills", self.work / "full"]))
         r = subprocess.run([d.PY, "-X", "utf8", me / "verify_saved.py", f, self.ref, "--work", self.work] if self.ref else [d.PY, "-X", "utf8", me / "selfcheck.py", f, "--work", self.work], capture_output=True, text=True, encoding="utf-8"); [p.wait() for p in P]; print(r.stdout + r.stderr)
         import capdraft
         two = capdraft.breaks(self.d.content)
@@ -246,7 +299,8 @@ class Kit:
         if save:
             import time
             print(json.dumps(self.d.save(), ensure_ascii=False)[:500]); (self.work / "READY.md").unlink(missing_ok=True); (self.work / "saved.txt").write_text(time.strftime("%Y-%m-%d %H:%M"), encoding="utf-8")      # no longer waiting to be saved; publish.catch_up() waits for its export
-            print(f"next: the user reviews, enhances and exports. Then publish.py \"{self.job.name}\" (job.py also does it by itself before the next edit)")
+            import publish
+            print(publish.EXPORT + "   <- tell the user this with every save"); print(f"next: the user reviews, enhances and exports. Then publish.py \"{self.job.name}\" (job.py also does it by itself before the next edit)")
         return not left
 
     def silence(self):

@@ -2,7 +2,7 @@
 "always": {
  "story": "who wants what, what goes wrong, and the last line, in one sentence a stranger understands",
  "hook": "the opening you chose, and why it beat the other four (hook-writer, or: five candidates with their stream seconds)",
- "looked": "what you saw on the preview at every cut, label and flash (say it after looking, not before)"
+ "looked": "what you saw on EVERY full-size picture in work/full (sharp face? logo, chat, friends list? text over text?) and on the preview at every cut, label and flash (say it after looking, not before)"
 },
 "when": {
  "payoff": {"when": "the main moment means something without its set-up", "how": "open with it for about 2 s, then a label back (*One Minute Earlier*), the story, the moment again", "proof": "Earlier|Later|Ago"},
@@ -11,7 +11,8 @@
  "label": {"when": "something happens that a stranger does not see or understand", "how": "k.annotation, one line, a typing sound with it", "proof": "k\\.annotation\\("},
  "event": {"when": "somebody leaves, teleports, is banned or gets hit", "how": "event_label / sfx_label on the frame of its sound", "proof": "event_label|sfx_label"},
  "seen": {"when": "a flash, sound or label belongs to something you SEE", "how": "k.on(<raw second>), so that it stays right when the cut changes", "proof": "k\\.on\\("},
+ "drawn": {"when": "a joke would be clearer as a picture: somebody is a thief, a promise is broken, something is counted", "how": "k.overlay with overlays.py: arrow, poster, stamp, counter; one at a time, 1-2 s, a sound on the same frame", "proof": "\\.overlay\\("},
  "length": {"when": "the Short is longer than 40 s", "how": "say what makes every second worth it", "proof": ""}
 },
-"built in": ["headline, captions and music present, no silent stretch", "text on one line", "flash and sound on the same frame", "cuts between words, picture and sound together", "slur gate", "your corrections read and learned", "one compound clip", "upload check of the last export", "each Short linked to its numbers"]
+"built in": ["headline, captions and music present, no silent stretch", "text on one line", "flash and sound on the same frame", "cuts between words, picture and sound together", "slur gate, bound to the footage", "overlapping sounds on two layers", "blown-up picture stops the save", "unfinished song search stops the save", "typing mistakes on screen", "export settings said at every save", "your corrections read and learned", "one compound clip", "upload check of the last export", "each Short linked to its numbers"]
 }

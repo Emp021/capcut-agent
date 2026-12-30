@@ -9,7 +9,15 @@ import numpy as np
 import ddcore as d
 
 NEED = 16.0                                               # Mbit/s for 1440x2560 at 60 fps, H.264 (YouTube asks for about 24; CapCut's "recommended" gave 5)
-COMMON = [(r"\bdidn'?t expected\b", "didn't expect"), (r"\bdidn'?t (\w+)ed\b", "didn't + basic verb"), (r"\bmust of\b", "must have"), (r"\byour (?:the|a|so)\b", "you're"), (r"\bits (?:a|the|so)\b", "it's"), (r"  +", "double space")]
+COMMON = [(r"\bdidn'?t expected\b", "didn't expect"), (r"\b(?:didn|doesn|don|can|won|couldn|wouldn)'?t (?!need\b|feed\b|speed\b|bleed\b|breed\b|succeed\b|proceed\b|exceed\b|embed\b|shed\b|seed\b)(\w+)ed\b", "basic verb after didn't / doesn't / can't"), (r"\bmust of\b", "must have"), (r"\byour (?:the|a|so)\b", "you're"), (r"\bits (?:a|the|so)\b", "it's"), (r"  +", "double space")]
+
+
+def typos(t):
+    """mistakes in a title or an on-screen text that a list can find; read it once yourself as well"""
+    return [f"\"{m.group(0)}\" -> {fix}?" for rx, fix in COMMON for m in [re.search(rx, t.strip(), re.I)] if m]
+
+
+EXPORT = "export settings: 2K (1440x2560), 60 fps, H.264, bitrate Higher, or Customized 24000 kbit/s. Never \"Recommended\": it gave 5 to 12 Mbit/s"
 
 
 def edit_sound(W, sr=4000):
@@ -65,11 +73,12 @@ def main():
     f = files[0]; bad, note, P, size = look(f, W, T); risk = json.loads((W / "risk.json").read_text(encoding="utf-8")) if (W / "risk.json").exists() else None
     if risk is None: bad.append("the slur check never ran")
     else: bad += [f"open place at {x['at']:.1f} s ({x['level']})" for x in risk if x["level"] in ("stop", "listen") and not x.get("ok")]
-    t = a.title or re.sub(r"\s+", " ", head).strip(); tags = d.CFG.get("hashtags") or "#shorts"; t = t if "#" in t else t + " " + tags.split()[0]; typo = [f"title: \"{m.group(0)}\" -> {fix}?" for rx, fix in COMMON for m in [re.search(rx, t, re.I)] if m]
+    t = a.title or re.sub(r"\s+", " ", head).strip(); tags = d.CFG.get("hashtags") or "#shorts"; t = t if "#" in t else t + " " + tags.split()[0]; typo = ["title: " + x for x in typos(t)]; paid = d.CFG.get("paid")
+    if paid and not any(z["kind"] == "texts" and paid.lower() in z["item"].lower() and z["at"] < .5 for z in L): bad.append(f"paid clip: {paid} is not on screen from the first second")
     if len(t) > 100: typo.append(f"title has {len(t)} characters, 100 are allowed")
     songs = sorted({z["item"] for z in L if z["kind"] == "audios" and z["dur"] > 5}); s = json.loads((J / "job.json").read_text(encoding="utf-8")) if (J / "job.json").exists() else {}; link = s.get("stream", "").split("&")[0]
     out = [f"# Upload: {J.name}", f"file: {f}", f"{P['width']}x{P['height']}, {P['fps']:.0f} fps, {P['duration']:.1f} s, {size:.1f} Mbit/s, {f.stat().st_size / 1e6:.0f} MB", "", "## FIX FIRST" if bad or typo else "## nothing to fix", *["- " + x for x in bad + typo], "", "## Good to know", *["- " + x for x in note], *(["- music: " + ", ".join(songs) + " (can draw a copyright claim)"] if songs else []), "",
-           "## To approve", f"title: {t}", "description:", "  " + (d.CFG.get("credit") or "Clip from the stream") + (f": {link}" if link else ""), "  " + tags, "not made for kids; public; time: ask", "pinned comment (suggestion): write one question about the moment", "", "steps: references/upload.md. After the upload: results.py --add \"" + J.name + "\" <link>"]
+           "## To approve", f"title: {t}", "description:", "  " + (paid + " " if paid else "") + (d.CFG.get("credit") or "Clip from the stream") + (f": {link}" if link else ""), "  " + tags, *(["  music credit: " + ", ".join(songs) + " (write the author and the licence)"] if paid and songs else []), "not made for kids; public; time: ask", *(["PAID: switch on YouTube \"paid promotion\", TikTok \"branded content\", Instagram \"paid partnership\"; send the link in within 30 minutes"] if paid else []), "pinned comment (suggestion): write one question about the moment", "", "steps: references/upload.md. After the upload: results.py --add \"" + J.name + "\" <link>"]
     (W / "upload.md").write_text("\n".join(out), encoding="utf-8"); print("\n".join(out)); sys.exit(bool(bad))
 
 

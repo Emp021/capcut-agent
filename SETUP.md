@@ -69,6 +69,8 @@ Open `C:\Users\<you>\.capcut-agent\config.json`:
   Clear file names help, the skill finds files by name.
 - `jobs_dir`: downloaded clips go here. **Keep them:** your CapCut project points at these files.
 - `channel`, `my_channel`, `exports`, `hashtags`, `credit`: optional, for finding new streams and preparing uploads.
+- `channels`: optional, for clips you make for ANOTHER channel: `{"clips": {"project": "clips", "hashtags": "#uefn", "credit": "", "paid": "#ad"}}`. Make that CapCut project once yourself; put a file
+  `channel.txt` with the word `clips` into a job folder before the first command. The job then has its own project, its own learned style and its own upload text.
 - `zooms`: `false` if you never want punch-ins and slow zooms copied from a reference.
 - Only if they are not on PATH: `ffmpeg_dir`, `python`, `node`.
 

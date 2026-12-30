@@ -22,6 +22,7 @@ def flat(c, by=None):
 
 
 def role(t, s, by, total):
+    if re.match(r"Ad$|Overlay|Counter|Meter|Headline Box", t.get("name") or ""): return None      # #ad and drawn pictures have places of their own, they say nothing about labels and flashes
     k, m = by.get(s["material_id"], ("", {})); an = [a.get("name") for r in s.get("extra_material_refs", []) if by.get(r, ("",))[0] == "material_animations" for a in by[r][1].get("animations", [])]
     if k == "text_templates": return "caption"
     if k == "texts": return "headline" if s["target_timerange"]["duration"] > .6 * total else "annotation" if "Type 1" in an else "event_label" if "Fade Out" in an else "sfx_label"
