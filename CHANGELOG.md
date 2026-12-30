@@ -1,5 +1,15 @@
 # Changelog
 
+## Version 3.4.1 (30 December 2026)
+
+- **A quiet stream no longer stays quiet.** `k.finish()` measures the stream's own sound in your cut. Under -22 LUFS it is raised towards -16.5, and never so far that its loudest moment distorts. Usual streams stay exactly as they were. `k.voice(1.4)` sets your own number, `k.voice(1.0)` leaves it alone.
+- What you then change on such a voice in CapCut is learned for the next quiet stream.
+- The kit knows starting volumes for a knife sound (`S_knife stab`) and a gift ping (`S_gift ping`), if your library has them.
+
+Measured on 12 finished edits: 2 were quiet. In one of them a person had set 2.667 by hand; the tool finds 2.65. **Known limit:** one very loud moment in a quiet recording leaves little room; the tool says so and leaves the rest to your ear.
+
+**To update:** replace `scripts/kit.py`, `scripts/mystyle.py`, `scripts/parts.json` and `SKILL.md`.
+
 ## Version 3.4 (30 December 2026)
 
 Repairs from real edits: two holes in the lock that stops slurs, and everything that let a blurred picture through.

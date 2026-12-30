@@ -10,7 +10,7 @@
     k.finish()        # writes work/draft.json + preview.mp4 + strict check;   k.finish(save=True) also saves into CapCut
 Numbers here come from the user's own reviews (SKILL.md, style table). Change them there and here together.
 """
-import json, re, subprocess, sys, zlib
+import json, math, re, subprocess, sys, zlib
 from pathlib import Path
 import ddcore as d
 from capdraft import Draft, title_case
@@ -26,7 +26,7 @@ LABEL_Y = dict(annotation=mine("annotation.y", -0.435), sfx_label=mine("sfx_labe
 HEADLINE_Y = mine("headline.y", 0.2919)                                    # user, 2026-12-26
 WHITE, RED, ORANGE, GREEN, YELLOW = "#ffffff", "#ff0000", "#ff8c00", "#00ff00", "#ffff00"
 
-START_VOLUME = (("vine", .38), ("suspense", .35), ("typing", 1.33), ("pop", .40), ("ping", .40), ("bonk", 1.0), ("bamboo", 1.0), ("correct", 1.0), ("teleport", .50), ("leave", .70), ("shutter", 1.0), ("click", 1.0), ("crickets", .62), ("record scratch", .37), ("sad violin", .25), ("breaking glass", .75), ("huh voice", .45), ("crowd ooh", .30), ("wow voice", .36), ("oof voice", .52), ("oh no voice", .45), ("metal clang", 1.0), ("air horn", .32), ("piano hit", .46))      # until mystyle.py has learned one
+START_VOLUME = (("knife stab", 1.0), ("gift ping", .30), ("vine", .38), ("suspense", .35), ("typing", 1.33), ("pop", .40), ("ping", .40), ("bonk", 1.0), ("bamboo", 1.0), ("correct", 1.0), ("teleport", .50), ("leave", .70), ("shutter", 1.0), ("click", 1.0), ("crickets", .62), ("record scratch", .37), ("sad violin", .25), ("breaking glass", .75), ("huh voice", .45), ("crowd ooh", .30), ("wow voice", .36), ("oof voice", .52), ("oh no voice", .45), ("metal clang", 1.0), ("air horn", .32), ("piano hit", .46))      # until mystyle.py has learned one
 
 
 class Kit:
@@ -238,6 +238,27 @@ class Kit:
     def song(self, name, start=0.0, end=None, song_time=0.0, volume=.12):
         end = end or self.end; return self.d.add_audio(self.track("audio", "Music"), self.file(name), start, end - start, song_time, volume * mine("music.factor", 1))
 
+    # ---- the stream's own sound
+    QUIET, USUAL, TOP = -22.0, -16.5, -1.0            # LUFS, LUFS, dBFS. Dr Donut's streams lie at -16.5 to -21; one at -25 was raised by hand by 8.5 dB: to -16.5, its loudest moment to -1 (30 Dec 2026)
+
+    def voice(self, volume=None):
+        """finish() does it by itself: a quietly recorded stream is raised, a usual one stays as it is. k.voice(1.4) = your own number, k.voice(1.0) = leave it alone.
+        Only pieces of the raw that still play at 1.0: what a build muted or set by hand is not touched"""
+        self.voiced = True; same = lambda p: str(p).replace("\\", "/").lower(); raws = {same(r) for r in self.J["raws"]}; V = {m["id"]: m.get("path", "") for m in self.d.content["materials"].get("videos", [])}
+        S = [s for t in self.d.content["tracks"] for s in t["segments"] if same(V.get(s["material_id"], "")) in raws and s.get("volume") == 1.0 and abs(s.get("speed", 1) - 1) < .001]
+        if not S: return None
+        if volume is None:
+            import numpy as np
+            X = [np.frombuffer(d.run([d.FF, "-v", "error", "-ss", f"{s['source_timerange']['start'] / 1e6:.3f}", "-t", f"{s['target_timerange']['duration'] / 1e6:.3f}", "-i", V[s["material_id"]], "-vn", "-ac", "2", "-ar", "48000", "-f", "f32le", "-"], 120).stdout, np.float32) for s in S]
+            f = self.work / "voice.wav"; x = np.concatenate(X); peak = 20 * math.log10(max(float(np.abs(x).max(initial=0)), 1e-6)); d.write_wav(f, x.reshape(-1, 2), 48000)
+            m = re.findall(r"I:\s+(-?[\d.]+|-inf|nan) LUFS", d.run([d.FF, "-hide_banner", "-nostats", "-i", f, "-af", "ebur128", "-f", "null", "-"], 120, True).stderr); f.unlink(missing_ok=True); loud = float(m[-1]) if m and m[-1] not in ("nan", "-inf") else -70.0
+            if loud >= self.QUIET: print(f"stream sound: {loud:.1f} LUFS, usual, left at 1.0"); return 1.0
+            if loud < -45: print(f"!! stream sound: {loud:.1f} LUFS, almost silent. Not raised: is it the right sound track?"); return 1.0
+            up = max(0.0, min(self.USUAL - loud, self.TOP - peak, 12.0)); volume = round(10 ** ((up + mine("voice.db", 0)) / 20), 3)
+            print(f"stream sound: {loud:.1f} LUFS is quiet (usual {self.QUIET:.0f} or more), raised to volume {volume} (+{20 * math.log10(volume):.1f} dB)" + ("" if loud + up > self.QUIET else f"\n!! still quiet: one loud moment (peak {peak:.1f} dB) allows no more. Listen; k.voice(<number>) before k.finish() sets it by hand"))
+        for s in S: s["volume"] = volume; s["last_nonzero_volume"] = volume or 1.0
+        return volume
+
     # ---- done
     def review(self, **say):
         """what you decided on every part of the skill (scripts/parts.json), in the edit's own file: k.review(story="...", hook="...", looked="...", funny="oof at 12.3", event="no: nobody leaves or teleports").
@@ -276,6 +297,7 @@ class Kit:
     def finish(self, save=False, preview=True, compound=True):
         """webcam + gameplay arrive in CapCut as one compound clip, ready for HD enhance (proven in CapCut 2026-12-27; compound.py). The preview and
         the check run on the open version first. compound=False: two open layers, only if CapCut ever shows the compound empty."""
+        if not getattr(self, "voiced", False): self.voice()
         f = self.d.export_json(self.work / "draft.json"); self.silence(); [print(f"!! the user deleted this in {len(v)} videos in a row: {n} - leave it out, or say why it is here") for n, v in habits().items()]; me = Path(__file__).parent; P = []
         if preview: P.append(subprocess.Popen([d.PY, "-X", "utf8", me / "preview.py", f, self.ref or "none", self.work / "preview.mp4", *(["--full"] if "--full" in sys.argv else [])]))
         if preview: P.append(subprocess.Popen([d.PY, "-X", "utf8", me / "preview.py", f, "--stills", self.work / "full"]))

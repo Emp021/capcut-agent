@@ -6,7 +6,7 @@ Runs by itself after learn.py has written down the changes, so the next build st
 A value counts when most items of that kind have it: one moved label is an exception, not a style. 16:9 videos are left out.
 What the user DELETES is counted over the videos: twice in a row = said loudly in the next build, never dropped silently.
 """
-import collections, json, os, re, shutil, sys
+import collections, json, math, os, re, shutil, sys
 from pathlib import Path
 import ddcore as d
 
@@ -111,7 +111,9 @@ def factors(was, now, Q, R, S):
     for z in song(A):
         m = min((q for q in song(B) if q["item"] == z["item"]), key=lambda q: abs(q["at"] - z["at"]), default=None)
         if m and z["volume"] > 0 and m["volume"] > 0: v.append(round(m["volume"] / z["volume"], 2))
-    ratio("music.factor", v, "music loudness"); return out
+    ratio("music.factor", v, "music loudness"); u, w = (most([z["volume"] for z in base(L, True)], .7) for L in (A, B))
+    if u and w and u != 1 and abs(w / u - 1) > .02: q = 20 * math.log10(w / u); out["voice.db"] = (round(S.get("voice.db", {}).get("value", 0) + q, 2), f"voice of a quiet stream {q:+.1f} dB")      # only where kit.voice() had raised it: a usual stream teaches nothing about quiet ones
+    return out
 
 
 def update(was, now, name, stamp):

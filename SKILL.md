@@ -143,7 +143,7 @@ something is open. `risk.py "<title>" --ok 9.8` opens it, only on the user's wor
 
 ## Example style preset: gameplay-stream Shorts
 One reviewed channel's look, held in `kit.py` and `styles/style_bank.json`. Use it, adapt it, or replace it with the user's own.
-- **Picture:** 1080x1920, 30 fps, webcam on top (~38 %), gameplay below. Webcam layer scale 4.25, x 3.2472, y -0.3458, carries the sound;
+- **Picture:** 1080x1920, 30 fps, webcam on top (~38 %), gameplay below. Webcam layer scale 4.25, x 3.2472, y -0.3458, carries the sound (`k.finish()` raises a quietly recorded stream by itself, under -22 LUFS; `k.voice(1.4)` = your own number);
   gameplay layer scale 2.15, x 0, y -0.3182, volume 0 (for a raw with the webcam in the top left corner).
 - **Headline**, whole video, on the seam: Title Case, one or two keywords in red, yellow or orange, ends " 💀"; y about 0.31, scale 0.696
   (long titles 0.64).
